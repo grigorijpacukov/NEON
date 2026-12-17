@@ -111,4 +111,61 @@ document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
 });
 $("#langBtn").onclick=()=>{lang=lang==="ru"?"en":"ru";applyLang();renderChats();renderContacts()};
 applyLang();renderChats();renderContacts();
+// Демо-авторизация: профиль хранится локально. Пароль не сохраняется.
+const authUserKey="neon_demo_user";
+function showAuth(mode){
+ $("#auth").classList.remove("hidden");
+ $("#mainApp").classList.add("hidden");
+ $("#registerForm").classList.toggle("hidden",mode!=="register");
+ $("#loginForm").classList.toggle("hidden",mode!=="login");
+ $("#showRegister").classList.toggle("active",mode==="register");
+ $("#showLogin").classList.toggle("active",mode==="login");
+ $("#authMessage").textContent="";
+}
+function enterApp(user){
+ $("#auth").classList.add("hidden");
+ $("#mainApp").classList.remove("hidden");
+ const name=user.name||"Гриша";
+ const id=user.neonId||"@grisha123";
+ const avatar=name.trim().charAt(0).toUpperCase()||"G";
+ document.querySelector(".profile-card h2").textContent=name;
+ $("#profileNeonId").textContent=id;
+ document.querySelector(".profile-avatar").textContent=avatar;
+}
+$("#showLogin").onclick=()=>showAuth("login");
+$("#showRegister").onclick=()=>showAuth("register");
+$("#registerForm").onsubmit=e=>{
+ e.preventDefault();
+ const name=$("#regName").value.trim();
+ const contact=$("#regContact").value.trim();
+ let neonId=$("#regId").value.trim().toLowerCase();
+ const password=$("#regPassword").value;
+ if(!neonId.startsWith("@"))neonId="@"+neonId;
+ if(!/^[a-z0-9_]{3,24}$/.test(neonId.slice(1))){
+  $("#authMessage").textContent="NEON ID: используй 3–24 символа, латинские буквы, цифры и _.";
+  return;
+ }
+ if(password.length<6){$("#authMessage").textContent="Пароль должен содержать минимум 6 символов.";return}
+ const user={name,contact,neonId,createdAt:Date.now()};
+ localStorage.setItem(authUserKey,JSON.stringify(user));
+ $("#authMessage").textContent="Демо-аккаунт создан!";
+ enterApp(user);
+};
+$("#loginForm").onsubmit=e=>{
+ e.preventDefault();
+ const user=JSON.parse(localStorage.getItem(authUserKey)||"null");
+ const contact=$("#loginContact").value.trim().toLowerCase();
+ const password=$("#loginPassword").value;
+ if(!user || ![user.contact.toLowerCase(),user.neonId.toLowerCase()].includes(contact)){
+  $("#authMessage").textContent="Демо-аккаунт с такими данными не найден на этом устройстве.";
+  return;
+ }
+ if(password.length<6){$("#authMessage").textContent="Проверь пароль (минимум 6 символов).";return}
+ $("#authMessage").textContent="Демо-вход выполнен. Пароль не проверяется сервером.";
+ enterApp(user);
+};
+$("#logoutBtn").onclick=()=>showAuth("login");
+const savedDemoUser=JSON.parse(localStorage.getItem(authUserKey)||"null");
+if(savedDemoUser)enterApp(savedDemoUser);else showAuth("register");
+
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));

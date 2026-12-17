@@ -11,6 +11,32 @@
 </head>
 <body>
   <main class="app">
+    <section id="auth" class="screen auth-screen">
+      <div class="auth-brand"><span class="orb"></span><span>NEON</span></div>
+      <p class="eyebrow">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p>
+      <div class="auth-switch">
+        <button id="showLogin" class="auth-tab">Войти</button>
+        <button id="showRegister" class="auth-tab active">Создать аккаунт</button>
+      </div>
+      <form id="registerForm" class="auth-form">
+        <h1>Создать аккаунт</h1>
+        <label>Как тебя зовут?<input id="regName" required maxlength="32" autocomplete="name" placeholder="Твоё имя"></label>
+        <label>Почта или номер телефона<input id="regContact" required autocomplete="username" placeholder="name@example.com или +7..."></label>
+        <label>Придумай NEON ID<input id="regId" required minlength="3" maxlength="24" autocomplete="nickname" placeholder="@grisha123"></label>
+        <label>Пароль<input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Минимум 6 символов"></label>
+        <button class="primary-btn" type="submit">Создать аккаунт</button>
+        <p class="auth-hint">Демо-регистрация: профиль сохранится только в этом браузере. Настоящая авторизация появится после подключения сервера.</p>
+      </form>
+      <form id="loginForm" class="auth-form hidden">
+        <h1>С возвращением</h1>
+        <label>Почта, телефон или NEON ID<input id="loginContact" required autocomplete="username" placeholder="Твои данные"></label>
+        <label>Пароль<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Пароль"></label>
+        <button class="primary-btn" type="submit">Войти</button>
+        <p class="auth-hint">Вход пока демонстрационный и работает только на этом устройстве.</p>
+      </form>
+      <p id="authMessage" class="auth-message" role="status"></p>
+    </section>
+    <div id="mainApp" class="hidden">
     <header class="top">
       <div class="brand"><span class="orb"></span><span>NEON</span></div>
       <button class="icon-btn" id="langBtn" aria-label="Change language">EN</button>
@@ -56,8 +82,9 @@
       <div class="profile-card">
         <div class="avatar profile-avatar">G</div>
         <h2>Гриша</h2>
-        <p>@grisha123</p>
+        <p id="profileNeonId">@grisha123</p>
         <p class="profile-status" data-i18n="yourProfile">Твой профиль NEON</p>
+        <button class="secondary-btn" id="logoutBtn">Выйти из аккаунта</button>
       </div>
     </section>
 
@@ -66,6 +93,7 @@
       <button class="tab" data-tab="contacts"><span>◎</span><small data-i18n="contacts">Контакты</small></button>
       <button class="tab" data-tab="profile"><span>◉</span><small data-i18n="profile">Профиль</small></button>
     </nav>
+    </div>
   </main>
   <script src="app.js"></script>
 </body>

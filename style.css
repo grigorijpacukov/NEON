@@ -42,3 +42,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .profile-card h2{margin:8px 0;font-size:23px}.profile-card p{color:var(--muted);margin:7px 0}
 .profile-card .profile-status{font-size:12px;color:var(--cyan);margin:18px 0}
 .primary-btn{width:100%;padding:14px;border-radius:14px;background:linear-gradient(135deg,#087e9a,#5844a4);color:white;font-weight:700;font-size:15px;margin-top:8px}
+
+.auth-screen{padding:34px 4px 30px;max-width:460px;margin:0 auto}
+.auth-brand{font-weight:900;letter-spacing:6px;font-size:28px;display:flex;align-items:center;gap:12px;margin:22px 0 42px}
+.auth-switch{display:flex;gap:8px;background:#101827;padding:5px;border:1px solid #263650;border-radius:14px;margin:24px 0}
+.auth-tab{flex:1;background:transparent;color:#8995aa;padding:12px 8px;border-radius:10px;font-size:13px}
+.auth-tab.active{background:#1b2b43;color:var(--cyan);box-shadow:0 0 18px #31e7ff18}
+.auth-form h1{font-size:29px;margin:20px 0 24px}
+.auth-form label{display:block;color:#aab5c8;font-size:13px;margin:16px 0}
+.auth-form label input{display:block;width:100%;margin-top:8px;padding:15px 14px;border:1px solid #293852;border-radius:13px;background:#111a2a;color:white;font:inherit;outline:none}
+.auth-form label input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #31e7ff18}
+.auth-form .primary-btn{margin-top:12px}
+.auth-hint{font-size:11px;line-height:1.55;color:#78869d;margin-top:18px}
+.auth-message{font-size:13px;color:var(--cyan);min-height:20px;margin-top:14px}
+.secondary-btn{width:100%;padding:13px;border:1px solid #34435d;border-radius:13px;background:#111a2a;color:#c5d0e3;margin-top:16px}
