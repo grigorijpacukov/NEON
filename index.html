@@ -15,18 +15,57 @@
       <div class="brand"><span class="orb"></span><span>NEON</span></div>
       <button class="icon-btn" id="langBtn" aria-label="Change language">EN</button>
     </header>
+
     <section id="home" class="screen">
       <div class="heading"><div><p class="eyebrow" data-i18n="welcome">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="messages">Сообщения</h1></div><button class="compose" id="newChat">＋</button></div>
       <label class="search"><span>⌕</span><input id="search" data-placeholder="search" placeholder="Поиск чатов"></label>
       <div id="chatList" class="chat-list"></div>
       <p class="demo-note" data-i18n="demo">Демо-режим: сообщения сохраняются только на этом устройстве.</p>
     </section>
+
+    <section id="contacts" class="screen hidden">
+      <div class="heading"><div><p class="eyebrow" data-i18n="welcome">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="contactsTitle">Контакты</h1></div><button class="compose" id="addContact">＋</button></div>
+      <label class="search"><span>⌕</span><input id="contactSearch" data-placeholder="searchContacts" placeholder="Поиск по имени или NEON ID"></label>
+      <div id="contactList" class="chat-list"></div>
+      <p class="demo-note" data-i18n="contactsDemo">Демо-контакты хранятся только на этом устройстве.</p>
+    </section>
+
+    <section id="contactDetail" class="screen hidden">
+      <div class="chat-head">
+        <button class="back" id="contactBack">‹</button>
+        <div class="avatar big" id="detailAvatar">N</div>
+        <div class="peer"><b id="detailName">Контакт</b><small id="detailId">@neon</small></div>
+      </div>
+      <div class="profile-card">
+        <div class="avatar profile-avatar" id="detailAvatarLarge">N</div>
+        <h2 id="detailNameLarge">Контакт</h2>
+        <p id="detailIdLarge">@neon</p>
+        <p class="profile-status" data-i18n="neonMember">Участник NEON</p>
+        <button class="primary-btn" id="messageContact" data-i18n="writeMessage">Написать</button>
+      </div>
+    </section>
+
     <section id="conversation" class="screen hidden">
       <div class="chat-head"><button class="back" id="back">‹</button><div class="avatar big" id="peerAvatar">A</div><div class="peer"><b id="peerName">Алекс</b><small data-i18n="online">был недавно</small></div><span class="call">⌕</span></div>
       <div id="messages" class="messages"></div>
       <form id="sendForm" class="composer"><input id="messageInput" autocomplete="off" data-placeholder="type" placeholder="Написать сообщение…"><button aria-label="Send">➤</button></form>
     </section>
-    <nav class="tabs"><button class="tab active" data-tab="chats"><span>▤</span><small data-i18n="chats">Чаты</small></button><button class="tab" data-tab="contacts"><span>◎</span><small data-i18n="contacts">Контакты</small></button><button class="tab" data-tab="profile"><span>◉</span><small data-i18n="profile">Профиль</small></button></nav>
+
+    <section id="profile" class="screen hidden">
+      <div class="heading"><div><p class="eyebrow" data-i18n="welcome">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="profile">Профиль</h1></div></div>
+      <div class="profile-card">
+        <div class="avatar profile-avatar">G</div>
+        <h2>Гриша</h2>
+        <p>@grisha123</p>
+        <p class="profile-status" data-i18n="yourProfile">Твой профиль NEON</p>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="chats"><span>▤</span><small data-i18n="chats">Чаты</small></button>
+      <button class="tab" data-tab="contacts"><span>◎</span><small data-i18n="contacts">Контакты</small></button>
+      <button class="tab" data-tab="profile"><span>◉</span><small data-i18n="profile">Профиль</small></button>
+    </nav>
   </main>
   <script src="app.js"></script>
 </body>

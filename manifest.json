@@ -1,1 +1,9 @@
-{"name":"NEON Messenger","short_name":"NEON","start_url":"./","display":"standalone","background_color":"#070a12","theme_color":"#070a12","description":"NEON messenger prototype","icons":[]}
+{
+  "name": "NEON Messenger",
+  "short_name": "NEON",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070a12",
+  "theme_color": "#070a12",
+  "description": "Твоё общение. Твои правила."
+}
