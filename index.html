@@ -1,33 +1,179 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#070a12">
-  <meta name="description" content="NEON — современный мессенджер">
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css">
-  <title>NEON</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a12">
+<title>NEON Messenger</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070a12;color:#f5f7ff;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{max-width:520px;margin:auto;min-height:100vh;padding:25px 18px 100px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:35px}
+.logo{font-size:27px;font-weight:900;letter-spacing:6px;color:#00e5ff;text-shadow:0 0 20px #00e5ff}
+.tag{color:#8190a8;font-size:11px}
+h1{font-size:32px;margin:0 0 20px}
+.search{width:100%;padding:16px;border:1px solid #26384e;border-radius:15px;background:#111b2b;color:white;outline:none;margin-bottom:22px}
+.chat{display:flex;align-items:center;gap:14px;padding:15px;margin-bottom:10px;background:#111a29;border:1px solid #25364c;border-radius:17px;color:white;width:100%;text-align:left}
+.avatar{width:52px;height:52px;flex-shrink:0;border-radius:17px;background:linear-gradient(135deg,#00c9ed,#7145cf);display:grid;place-items:center;font-size:20px;font-weight:bold}
+.info{flex:1;min-width:0}
+.info b{display:block;margin-bottom:6px}
+.info small{color:#8d9bb1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.time{color:#00e5ff;font-size:11px}
+.note{text-align:center;color:#718096;font-size:11px;margin-top:25px}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:flex;justify-content:space-around;padding:15px 10px calc(15px + env(safe-area-inset-bottom));background:#0d1523;border-top:1px solid #26364a}
+.tabs button{background:none;border:0;color:#8291a8;font-size:12px}
+.tabs button span{display:block;font-size:22px;margin-bottom:5px}
+.tabs button.active{color:#00e5ff}
+.hidden{display:none!important}
+.chathead{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid #26364a}
+.back{background:none;border:0;color:#00e5ff;font-size:30px}
+.peer{flex:1}
+.peer small{display:block;color:#00e5ff;margin-top:5px}
+.messages{height:calc(100dvh - 230px);overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:20px 0}
+.bubble{max-width:82%;padding:13px 16px;background:#18263a;border-radius:17px 17px 17px 4px;overflow-wrap:anywhere}
+.bubble.mine{align-self:flex-end;background:linear-gradient(135deg,#075d7b,#49318b);border-radius:17px 17px 4px 17px}
+.composer{display:flex;gap:9px;padding:10px;background:#111b2b;border:1px solid #26384e;border-radius:17px}
+.composer input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;padding:8px}
+.send{background:#00dfff;color:#06121a;border:0;border-radius:12px;padding:0 17px;font-weight:bold}
+.empty{text-align:center;color:#8291a8;padding:30px}
+.profile{padding:25px;background:#111b2b;border:1px solid #26384e;border-radius:20px;text-align:center}
+.profile .avatar{margin:auto;width:80px;height:80px;font-size:30px}
+.profile h2{margin-bottom:5px}
+.profile p{color:#8291a8}
+</style>
 </head>
 <body>
-  <main class="app">
-    <header class="top">
-      <div class="brand"><span class="orb"></span><span>NEON</span></div>
-      <button class="icon-btn" id="langBtn" aria-label="Change language">EN</button>
-    </header>
-    <section id="home" class="screen">
-      <div class="heading"><div><p class="eyebrow" data-i18n="welcome">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="messages">Сообщения</h1></div><button class="compose" id="newChat">＋</button></div>
-      <label class="search"><span>⌕</span><input id="search" data-placeholder="search" placeholder="Поиск чатов"></label>
-      <div id="chatList" class="chat-list"></div>
-      <p class="demo-note" data-i18n="demo">Демо-режим: сообщения сохраняются только на этом устройстве.</p>
-    </section>
-    <section id="conversation" class="screen hidden">
-      <div class="chat-head"><button class="back" id="back">‹</button><div class="avatar big" id="peerAvatar">A</div><div class="peer"><b id="peerName">Алекс</b><small data-i18n="online">был недавно</small></div><span class="call">⌕</span></div>
-      <div id="messages" class="messages"></div>
-      <form id="sendForm" class="composer"><input id="messageInput" autocomplete="off" data-placeholder="type" placeholder="Написать сообщение…"><button aria-label="Send">➤</button></form>
-    </section>
-    <nav class="tabs"><button class="tab active" data-tab="chats"><span>▤</span><small data-i18n="chats">Чаты</small></button><button class="tab" data-tab="contacts"><span>◎</span><small data-i18n="contacts">Контакты</small></button><button class="tab" data-tab="profile"><span>◉</span><small data-i18n="profile">Профиль</small></button></nav>
-  </main>
-  <script src="app.js"></script>
+<div class="app">
+<header>
+<div class="logo">NEON</div>
+<div class="tag">MESSENGER · BETA</div>
+</header>
+
+<section id="home">
+<h1>Сообщения</h1>
+<input class="search" id="search" placeholder="⌕  Поиск чатов..." oninput="renderChats()">
+<div id="chatList"></div>
+<div class="note">NEON · ТВОЁ ОБЩЕНИЕ В НОВОМ СВЕТЕ</div>
+</section>
+
+<section id="conversation" class="hidden">
+<div class="chathead">
+<button class="back" onclick="goHome()">‹</button>
+<div class="avatar" id="peerAvatar">A</div>
+<div class="peer"><b id="peerName">Имя</b><small>Демо-профиль</small></div>
+</div>
+<div class="messages" id="messages"></div>
+<form class="composer" onsubmit="sendMessage(event)">
+<input id="messageInput" placeholder="Написать сообщение..." autocomplete="off">
+<button class="send">➤</button>
+</form>
+</section>
+
+<section id="profile" class="hidden">
+<h1>Профиль</h1>
+<div class="profile">
+<div class="avatar">G</div>
+<h2>Мой NEON</h2>
+<p>@neon_user</p>
+<p>Добро пожаловать в NEON Messenger</p>
+</div>
+</section>
+</div>
+
+<nav class="tabs">
+<button class="active" id="tabChats" onclick="showTab('home','tabChats')"><span>▤</span>Чаты</button>
+<button id="tabCalls" onclick="showCalls()"><span>◉</span>Звонки</button>
+<button id="tabProfile" onclick="showTab('profile','tabProfile')"><span>◉</span>Профиль</button>
+</nav>
+
+<script>
+const defaults=[
+{id:1,name:"Александр",avatar:"A",preview:"Привет! Как дела?",time:"12:40"},
+{id:2,name:"Мария",avatar:"M",preview:"Увидимся вечером",time:"11:25"},
+{id:3,name:"Команда NEON",avatar:"N",preview:"Добро пожаловать!",time:"Вчера"}
+];
+let chats=JSON.parse(localStorage.getItem("neon_chats")||"null")||defaults;
+let current=null;
+let messages=JSON.parse(localStorage.getItem("neon_messages")||"{}");
+
+function save(){
+localStorage.setItem("neon_chats",JSON.stringify(chats));
+localStorage.setItem("neon_messages",JSON.stringify(messages));
+}
+function renderChats(){
+const q=document.getElementById("search").value.toLowerCase();
+document.getElementById("chatList").innerHTML="";
+const filtered=chats.filter(c=>c.name.toLowerCase().includes(q));
+if(!filtered.length){
+document.getElementById("chatList").innerHTML='<div class="empty">Чаты не найдены</div>';
+return;
+}
+filtered.forEach(c=>{
+const b=document.createElement("button");
+b.className="chat";
+const avatar=document.createElement("div");
+avatar.className="avatar";
+avatar.textContent=c.avatar;
+const info=document.createElement("div");
+info.className="info";
+const name=document.createElement("b");
+name.textContent=c.name;
+const preview=document.createElement("small");
+preview.textContent=c.preview;
+info.append(name,preview);
+const time=document.createElement("span");
+time.className="time";
+time.textContent=c.time;
+b.append(avatar,info,time);
+b.onclick=()=>openChat(c.id);
+document.getElementById("chatList").append(b);
+});
+}
+function showTab(section,tab){
+["home","conversation","profile"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+document.getElementById(section).classList.remove("hidden");
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+document.getElementById(tab).classList.add("active");
+}
+function showCalls(){
+alert("Голосовые и видеозвонки появятся в следующих версиях NEON.");
+}
+function openChat(id){
+current=chats.find(c=>c.id===id);
+document.getElementById("peerName").textContent=current.name;
+document.getElementById("peerAvatar").textContent=current.avatar;
+showTab("conversation","tabChats");
+renderMessages();
+}
+function goHome(){showTab("home","tabChats")}
+function renderMessages(){
+const box=document.getElementById("messages");
+box.innerHTML="";
+(messages[current.id]||[]).forEach(m=>{
+const el=document.createElement("div");
+el.className="bubble"+(m.mine?" mine":"");
+el.textContent=m.text;
+box.append(el);
+});
+box.scrollTop=box.scrollHeight;
+}
+function sendMessage(e){
+e.preventDefault();
+const input=document.getElementById("messageInput");
+const value=input.value.trim();
+if(!value||!current)return;
+if(!messages[current.id])messages[current.id]=[];
+messages[current.id].push({text:value,mine:true});
+current.preview=value;
+current.time="Сейчас";
+save();
+input.value="";
+renderMessages();
+}
+renderChats();
+</script>
 </body>
 </html>
