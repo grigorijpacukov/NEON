@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070a12">
+  <meta name="description" content="NEON — современный мессенджер">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <title>NEON</title>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand"><span class="orb"></span><span>NEON</span></div>
+      <button class="icon-btn" id="langBtn" aria-label="Change language">EN</button>
+    </header>
+    <section id="home" class="screen">
+      <div class="heading"><div><p class="eyebrow" data-i18n="welcome">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="messages">Сообщения</h1></div><button class="compose" id="newChat">＋</button></div>
+      <label class="search"><span>⌕</span><input id="search" data-placeholder="search" placeholder="Поиск чатов"></label>
+      <div id="chatList" class="chat-list"></div>
+      <p class="demo-note" data-i18n="demo">Демо-режим: сообщения сохраняются только на этом устройстве.</p>
+    </section>
+    <section id="conversation" class="screen hidden">
+      <div class="chat-head"><button class="back" id="back">‹</button><div class="avatar big" id="peerAvatar">A</div><div class="peer"><b id="peerName">Алекс</b><small data-i18n="online">был недавно</small></div><span class="call">⌕</span></div>
+      <div id="messages" class="messages"></div>
+      <form id="sendForm" class="composer"><input id="messageInput" autocomplete="off" data-placeholder="type" placeholder="Написать сообщение…"><button aria-label="Send">➤</button></form>
+    </section>
+    <nav class="tabs"><button class="tab active" data-tab="chats"><span>▤</span><small data-i18n="chats">Чаты</small></button><button class="tab" data-tab="contacts"><span>◎</span><small data-i18n="contacts">Контакты</small></button><button class="tab" data-tab="profile"><span>◉</span><small data-i18n="profile">Профиль</small></button></nav>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
