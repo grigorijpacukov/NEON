@@ -1,101 +1,31 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#070a12">
-  <meta name="description" content="NEON — современный мессенджер">
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css">
-  <title>NEON</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070a12"><meta name="description" content="NEON — современный мессенджер"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><title>NEON Messenger</title>
 </head>
-<body>
-  <main class="app">
-    <section id="auth" class="screen auth-screen">
-      <div class="auth-brand"><span class="orb"></span><span>NEON</span></div>
-      <p class="eyebrow">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p>
-      <div class="auth-switch">
-        <button id="showLogin" class="auth-tab">Войти</button>
-        <button id="showRegister" class="auth-tab active">Создать аккаунт</button>
-      </div>
-      <form id="registerForm" class="auth-form">
-        <h1>Создать аккаунт</h1>
-        <label>Как тебя зовут?<input id="regName" required maxlength="32" autocomplete="name" placeholder="Твоё имя"></label>
-        <label>Почта или номер телефона<input id="regContact" required autocomplete="username" placeholder="name@example.com или +7..."></label>
-        <label>Придумай NEON ID<input id="regId" required minlength="3" maxlength="24" autocomplete="nickname" placeholder="@grisha123"></label>
-        <label>Пароль<input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Минимум 6 символов"></label>
-        <button class="primary-btn" type="submit">Создать аккаунт</button>
-        <p class="auth-hint">Демо-регистрация: профиль сохранится только в этом браузере. Настоящая авторизация появится после подключения сервера.</p>
-      </form>
-      <form id="loginForm" class="auth-form hidden">
-        <h1>С возвращением</h1>
-        <label>Почта, телефон или NEON ID<input id="loginContact" required autocomplete="username" placeholder="Твои данные"></label>
-        <label>Пароль<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Пароль"></label>
-        <button class="primary-btn" type="submit">Войти</button>
-        <p class="auth-hint">Вход пока демонстрационный и работает только на этом устройстве.</p>
-      </form>
-      <p id="authMessage" class="auth-message" role="status"></p>
-    </section>
-    <div id="mainApp" class="hidden">
-    <header class="top">
-      <div class="brand"><span class="orb"></span><span>NEON</span></div>
-      <button class="icon-btn" id="langBtn" aria-label="Change language">EN</button>
-    </header>
-
-    <section id="home" class="screen">
-      <div class="heading"><div><p class="eyebrow" data-i18n="welcome">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="messages">Сообщения</h1></div><button class="compose" id="newChat">＋</button></div>
-      <label class="search"><span>⌕</span><input id="search" data-placeholder="search" placeholder="Поиск чатов"></label>
-      <div id="chatList" class="chat-list"></div>
-      <p class="demo-note" data-i18n="demo">Демо-режим: сообщения сохраняются только на этом устройстве.</p>
-    </section>
-
-    <section id="contacts" class="screen hidden">
-      <div class="heading"><div><p class="eyebrow" data-i18n="welcome">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="contactsTitle">Контакты</h1></div><button class="compose" id="addContact">＋</button></div>
-      <label class="search"><span>⌕</span><input id="contactSearch" data-placeholder="searchContacts" placeholder="Поиск по имени или NEON ID"></label>
-      <div id="contactList" class="chat-list"></div>
-      <p class="demo-note" data-i18n="contactsDemo">Демо-контакты хранятся только на этом устройстве.</p>
-    </section>
-
-    <section id="contactDetail" class="screen hidden">
-      <div class="chat-head">
-        <button class="back" id="contactBack">‹</button>
-        <div class="avatar big" id="detailAvatar">N</div>
-        <div class="peer"><b id="detailName">Контакт</b><small id="detailId">@neon</small></div>
-      </div>
-      <div class="profile-card">
-        <div class="avatar profile-avatar" id="detailAvatarLarge">N</div>
-        <h2 id="detailNameLarge">Контакт</h2>
-        <p id="detailIdLarge">@neon</p>
-        <p class="profile-status" data-i18n="neonMember">Участник NEON</p>
-        <button class="primary-btn" id="messageContact" data-i18n="writeMessage">Написать</button>
-      </div>
-    </section>
-
-    <section id="conversation" class="screen hidden">
-      <div class="chat-head"><button class="back" id="back">‹</button><div class="avatar big" id="peerAvatar">A</div><div class="peer"><b id="peerName">Алекс</b><small data-i18n="online">был недавно</small></div><span class="call">⌕</span></div>
-      <div id="messages" class="messages"></div>
-      <form id="sendForm" class="composer"><input id="messageInput" autocomplete="off" data-placeholder="type" placeholder="Написать сообщение…"><button aria-label="Send">➤</button></form>
-    </section>
-
-    <section id="profile" class="screen hidden">
-      <div class="heading"><div><p class="eyebrow" data-i18n="welcome">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="profile">Профиль</h1></div></div>
-      <div class="profile-card">
-        <div class="avatar profile-avatar">G</div>
-        <h2>Гриша</h2>
-        <p id="profileNeonId">@grisha123</p>
-        <p class="profile-status" data-i18n="yourProfile">Твой профиль NEON</p>
-        <button class="secondary-btn" id="logoutBtn">Выйти из аккаунта</button>
-      </div>
-    </section>
-
-    <nav class="tabs">
-      <button class="tab active" data-tab="chats"><span>▤</span><small data-i18n="chats">Чаты</small></button>
-      <button class="tab" data-tab="contacts"><span>◎</span><small data-i18n="contacts">Контакты</small></button>
-      <button class="tab" data-tab="profile"><span>◉</span><small data-i18n="profile">Профиль</small></button>
-    </nav>
-    </div>
-  </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
-</body>
-</html>
+<body><main class="app">
+<section id="auth" class="auth-screen">
+  <div class="brand"><span class="orb"></span>NEON</div><p class="eyebrow">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p>
+  <div class="auth-switch"><button id="showLogin" data-i18n="login">Войти</button><button id="showRegister" class="active" data-i18n="register">Создать аккаунт</button></div>
+  <form id="registerForm" class="panel"><h1 data-i18n="register">Создать аккаунт</h1><label><span data-i18n="name">Имя</span><input id="regName" required maxlength="32" placeholder="Твоё имя" data-i18n-placeholder="yourName" autocomplete="name"></label><label><span data-i18n="email">Электронная почта</span><input id="regContact" type="email" required placeholder="name@example.com" autocomplete="email"></label><label><span>NEON ID</span><input id="regId" required minlength="3" maxlength="25" placeholder="@grisha123" autocomplete="username"></label><label><span data-i18n="password">Пароль</span><input id="regPassword" type="password" required minlength="6" placeholder="Минимум 6 символов" data-i18n-placeholder="minPassword" autocomplete="new-password"></label><button class="primary" type="submit" data-i18n="createAccount">Создать аккаунт</button></form>
+  <form id="loginForm" class="panel hidden"><h1 data-i18n="welcomeBack">С возвращением</h1><label><span data-i18n="email">Электронная почта</span><input id="loginContact" type="email" required placeholder="name@example.com" autocomplete="email"></label><label><span data-i18n="password">Пароль</span><input id="loginPassword" type="password" required placeholder="Пароль" data-i18n-placeholder="password" autocomplete="current-password"></label><button class="primary" type="submit" data-i18n="login">Войти</button></form>
+  <p id="authMessage" class="notice" role="status"></p>
+</section>
+<div id="mainApp" class="hidden">
+<header class="top"><div class="brand"><span class="orb"></span>NEON</div><div class="top-actions"><button id="notifyBtn" class="ghost" type="button" title="Уведомления" aria-label="Уведомления">♢</button><button id="langBtn" class="ghost" type="button">EN</button></div></header>
+<section id="home" class="screen"><div class="heading"><div><p class="eyebrow" data-i18n="tagline">ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.</p><h1 data-i18n="messages">Сообщения</h1></div></div><label class="search">⌕ <input id="search" placeholder="Поиск чатов" data-i18n-placeholder="searchChats"></label><div id="chatList" class="chat-list"></div><p class="demo-note" data-i18n="realMessages">Настоящие сообщения между аккаунтами NEON.</p></section>
+<section id="contacts" class="screen hidden"><div class="heading"><div><p class="eyebrow" data-i18n="findPeople">НАЙДИ СОБЕСЕДНИКА</p><h1 data-i18n="contacts">Контакты</h1></div></div><label class="search">⌕ <input id="contactSearch" placeholder="Введи NEON ID, например @alex" data-i18n-placeholder="searchId"></label><div id="contactList" class="chat-list"></div></section>
+<section id="contactDetail" class="screen hidden"><div class="chat-head"><button id="contactBack" class="back">‹</button><div class="peer"><b id="detailName">Пользователь</b><small id="detailId">@neon</small></div></div><div class="profile-card"><div class="avatar" id="detailAvatarLarge">N</div><h2 id="detailNameLarge">Пользователь</h2><p id="detailIdLarge">@neon</p><p id="detailStatus" class="profile-status"></p><p id="detailPresence" class="presence-note"></p><button id="messageContact" class="primary" data-i18n="write">Написать</button><button id="toggleContact" class="secondary">Добавить в контакты</button></div></section>
+<section id="conversation" class="screen hidden"><div class="chat-head"><button id="back" class="back">‹</button><div class="avatar" id="peerAvatar">N</div><div class="peer"><b id="peerName">Чат</b><small id="peerPresence">NEON</small></div><div class="call-actions"><button id="audioCallBtn" type="button" title="Аудиозвонок" aria-label="Аудиозвонок">☎</button><button id="videoCallBtn" type="button" title="Видеозвонок" aria-label="Видеозвонок">▣</button></div></div><div id="messages" class="messages"></div><form id="sendForm" class="composer"><input id="chatFile" type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,application/zip,.docx,.xlsx"><button id="attachBtn" type="button" class="attach" aria-label="Прикрепить файл">＋</button><input id="messageInput" autocomplete="off" maxlength="5000" placeholder="Написать сообщение…" data-i18n-placeholder="typeMessage"><button type="submit">➤</button></form></section>
+<section id="profile" class="screen hidden"><div class="heading"><div><p class="eyebrow" data-i18n="yourAccount">ТВОЙ АККАУНТ</p><h1 data-i18n="profile">Профиль</h1></div></div><div class="profile-card"><div class="avatar profile-avatar" id="profileAvatar">N</div><h2 id="profileName">NEON</h2><p id="profileNeonId">@neon</p><p id="profileStatus" class="profile-status"></p><p id="profileEmail" class="muted"></p><form id="profileForm" class="profile-form"><label><span data-i18n="displayName">Отображаемое имя</span><input id="editName" maxlength="32" required></label><label><span data-i18n="status">Статус</span><input id="editStatus" maxlength="80" placeholder="На связи" data-i18n-placeholder="statusPlaceholder"></label><label><span data-i18n="avatar">Фото профиля</span><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="primary" type="submit" data-i18n="saveProfile">Сохранить профиль</button></form><button id="logoutBtn" class="secondary" data-i18n="logout">Выйти из аккаунта</button></div></section>
+<nav class="tabs"><button class="tab active" data-tab="home">▤<small data-i18n="chats">Чаты</small></button><button class="tab" data-tab="contacts">◎<small data-i18n="contacts">Контакты</small></button><button class="tab" data-tab="profile">◉<small data-i18n="profile">Профиль</small></button></nav>
+</div>
+<div id="callOverlay" class="call-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="callTitle">
+  <div class="call-card"><p class="eyebrow">NEON CALL</p><h2 id="callTitle">Звонок</h2><p id="callStatus" class="call-status">Подключение…</p>
+    <div class="call-videos"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div>
+    <div id="incomingCallActions" class="call-controls hidden"><button id="acceptCallBtn" class="accept-call" type="button">Ответить</button><button id="rejectCallBtn" class="hangup" type="button">Отклонить</button></div>
+    <div id="activeCallActions" class="call-controls hidden"><button id="muteCallBtn" type="button">Микрофон</button><button id="cameraCallBtn" type="button">Камера</button><button id="hangupCallBtn" class="hangup" type="button">Завершить</button></div>
+  </div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js"></script></body></html>
