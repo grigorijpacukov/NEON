@@ -72,7 +72,7 @@ with check (
 );
 
 
--- Server-side per-account message rate limit: 20 messages per rolling minute.
+-- Server-side per-account message rate limit: 20 messages per 60-second window.
 create schema if not exists neon_private;
 revoke all on schema neon_private from public, anon, authenticated;
 
