@@ -30,9 +30,7 @@ grant select, update on table public.profile_private to authenticated;
 insert into public.profile_private (user_id, status_text, last_seen_at)
 select id, coalesce(status_text, ''), last_seen_at
 from public.profiles
-on conflict (user_id) do update
-set status_text = excluded.status_text,
-    last_seen_at = coalesce(public.profile_private.last_seen_at, excluded.last_seen_at);
+on conflict (user_id) do nothing;
 
 create or replace function public.handle_new_user()
 returns trigger
