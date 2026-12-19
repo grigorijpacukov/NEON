@@ -21,8 +21,10 @@ alter table public.messages
         and file_size is null)
       or
       (message_type in ('image', 'file')
-        and char_length(body) <= 5000
+        and char_length(body) between 1 and 5000
         and file_path is not null
+        and file_mime is not null
+        and file_size is not null
         and file_path like sender_id::text || '/%'
         and file_name is not null
         and char_length(file_name) between 1 and 255
@@ -56,8 +58,12 @@ with check (
       and file_size is null)
     or
     (message_type in ('image', 'file')
+      and char_length(body) between 1 and 5000
+      and file_path is not null
       and file_path like (select auth.uid())::text || '/%'
       and file_name is not null
+      and file_mime is not null
+      and file_size is not null
       and char_length(file_name) between 1 and 255
       and file_mime in (
         'image/jpeg', 'image/png', 'image/webp',
