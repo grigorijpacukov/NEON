@@ -43,7 +43,7 @@
 
 В staging после каждой фазы проверить:
 
-- RLS включён на `profile_private`, `realtime.messages` и `neon_private.message_rate_limits`.
+- RLS включён на `profile_private`, `realtime.messages`, `neon_private.message_rate_limits` и `neon_private.profile_search_rate_limits`.
 - У `anon` и `authenticated` нет прав на `neon_private.message_rate_limits`, `neon_private.profile_search_rate_limits` и схему `neon_private`.
 - После Phase 6 API-роли не имеют доступа к `call_signals` и лишних табличных/колоночных привилегий.
 - После Phase 7 у `anon` и `authenticated` нет избыточных default privileges в `public`.
