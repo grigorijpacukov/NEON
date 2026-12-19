@@ -81,6 +81,8 @@ create table if not exists neon_private.message_rate_limits (
   window_started_at timestamptz not null,
   message_count integer not null check (message_count between 1 and 21)
 );
+-- Defense in depth: no client policies exist; only the privileged trigger function accesses this table.
+alter table neon_private.message_rate_limits enable row level security;
 revoke all on table neon_private.message_rate_limits from public, anon, authenticated;
 
 create or replace function neon_private.enforce_message_rate_limit()
