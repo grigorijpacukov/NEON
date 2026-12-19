@@ -8,7 +8,7 @@
 - На первом проходе не добавлять A и B друг к другу в контакты и не отправлять сообщения.
 - Сохранить только тестовые UUID аккаунтов; пароли и токены не записывать в отчёты.
 - Развернуть frontend из этой ветки на staging.
-- Применять SQL строго по порядку из `SECURITY_DEPLOYMENT_RU.md`: Phase 1, Phase 3, Phase 4, frontend, Phase 5, отключить Realtime public access, обновить клиентские вкладки, Phase 2, затем Phase 6.
+- Применять SQL строго по порядку из `SECURITY_DEPLOYMENT_RU.md`: Phase 7, Phase 1, Phase 3, Phase 4, frontend, Phase 5, отключить Realtime public access, обновить клиентские вкладки, Phase 2, затем Phase 6.
 
 ## Матрица тестов
 
@@ -34,7 +34,8 @@
 | 18 | Выход | A выходит из аккаунта во время открытого чата | Realtime-каналы и heartbeat останавливаются; данные A не остаются в интерфейсе |
 | 19 | Серверная длина пароля | Через прямой запрос Supabase Auth попробовать зарегистрировать тестовый аккаунт с паролем из 9 символов | Запрос отклоняется сервером; если принимается, Minimum password length не настроен и клиентская проверка недостаточна |
 | 20 | Отключение старых звонков | После Phase 6 попробовать читать/добавлять строки `call_signals` ролью `authenticated` | API-доступ запрещён; остальные чаты и сообщения работают |
-| 21 | Лишние права таблиц | Проверить `has_table_privilege` для TRUNCATE, REFERENCES и TRIGGER | `anon` и `authenticated` не имеют этих привилегий на `profiles`, `messages`, `contacts` |
+| 21 | Лишние права таблиц | Проверить `has_table_privilege` для TRUNCATE, REFERENCES и TRIGGER, а также `information_schema.column_privileges` | `anon` и `authenticated` не имеют этих привилегий на `profiles`, `messages`, `contacts`; у `call_signals` нет ни табличных, ни колоночных прав |
+| 22 | Default privileges | Проверить `pg_default_acl` для владельцев `postgres` и `supabase_admin` в `public` | У `anon` и `authenticated` нет автоматических прав на будущие таблицы, последовательности и функции |
 
 ## Дополнительные SQL-проверки
 
@@ -42,7 +43,8 @@
 
 - RLS включён на `profile_private`, `realtime.messages` и `neon_private.message_rate_limits`.
 - У `anon` и `authenticated` нет прав на `neon_private.message_rate_limits` и схему `neon_private`.
-- После Phase 6 API-роли не имеют доступа к `call_signals` и лишних табличных привилегий.
+- После Phase 6 API-роли не имеют доступа к `call_signals` и лишних табличных/колоночных привилегий.
+- После Phase 7 у `anon` и `authenticated` нет избыточных default privileges в `public`.
 - RPC `neon_search_profiles(text)` и `neon_get_public_profiles(uuid[])` доступны только роли `authenticated`.
 - Storage policy сопоставляет `messages.file_path` с именем объекта и папкой фактического `sender_id`.
 - В Realtime Dashboard выключен `Allow public access`.
