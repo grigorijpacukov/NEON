@@ -1,5 +1,5 @@
 -- NEON privacy rollout, phase 3: authorize private per-user Presence and typing channels.
--- Apply AFTER deploying the matching app.js.
+-- Apply BEFORE deploying the matching app.js, so its first private-channel joins are authorized.
 -- Then disable "Allow public access" in Supabase Dashboard > Realtime > Settings.
 -- This migration does not touch production until explicitly applied.
 -- Project: jqxaqqikervjyvizfnmn
