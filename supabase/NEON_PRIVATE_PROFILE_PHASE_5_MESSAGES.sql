@@ -4,13 +4,12 @@
 
 begin;
 
+-- The production table already has NOT NULL body/message_type plus
+-- messages_body_check (1..5000 chars) and messages_message_type_check.
+-- Add only the new cross-field constraints here to avoid duplicate checks.
 alter table public.messages
-  add constraint messages_body_max_5000
-    check (char_length(body) <= 5000),
   add constraint messages_not_self
     check (sender_id <> recipient_id),
-  add constraint messages_type_allowed
-    check (message_type in ('text', 'image', 'file')),
   add constraint messages_payload_shape
     check (
       (message_type = 'text'
