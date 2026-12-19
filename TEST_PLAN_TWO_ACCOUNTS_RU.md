@@ -36,13 +36,14 @@
 | 20 | Отключение старых звонков | После Phase 6 попробовать читать/добавлять строки `call_signals` ролью `authenticated` | API-доступ запрещён; остальные чаты и сообщения работают |
 | 21 | Лишние права таблиц | Проверить `has_table_privilege` для TRUNCATE, REFERENCES и TRIGGER, а также `information_schema.column_privileges` | `anon` и `authenticated` не имеют этих привилегий на `profiles`, `messages`, `contacts`; у `call_signals` нет ни табличных, ни колоночных прав |
 | 22 | Default privileges | Проверить `pg_default_acl` для владельцев `postgres` и `supabase_admin` в `public` | У `anon` и `authenticated` нет автоматических прав на будущие таблицы, последовательности и функции |
+| 23 | Лимит поиска профилей | A выполняет 10 валидных поисков NEON ID за 60 секунд, затем 11-й; повторить после истечения окна | Первые 10 проходят, 11-й отклоняется сервером, после нового окна поиск восстанавливается |
 
 ## Дополнительные SQL-проверки
 
 В staging после каждой фазы проверить:
 
 - RLS включён на `profile_private`, `realtime.messages` и `neon_private.message_rate_limits`.
-- У `anon` и `authenticated` нет прав на `neon_private.message_rate_limits` и схему `neon_private`.
+- У `anon` и `authenticated` нет прав на `neon_private.message_rate_limits`, `neon_private.profile_search_rate_limits` и схему `neon_private`.
 - После Phase 6 API-роли не имеют доступа к `call_signals` и лишних табличных/колоночных привилегий.
 - После Phase 7 у `anon` и `authenticated` нет избыточных default privileges в `public`.
 - RPC `neon_search_profiles(text)` и `neon_get_public_profiles(uuid[])` доступны только роли `authenticated`.
