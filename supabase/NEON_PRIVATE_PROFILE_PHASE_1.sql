@@ -18,6 +18,11 @@ create table if not exists neon_private.profile_search_rate_limits (
 alter table neon_private.profile_search_rate_limits enable row level security;
 revoke all on table neon_private.profile_search_rate_limits from public, anon, authenticated;
 
+-- Support literal prefix matching (including underscores) without scanning every profile.
+create index if not exists profiles_neon_id_prefix_idx
+  on public.profiles (lower(neon_id) text_pattern_ops)
+  where neon_id is not null;
+
 create table if not exists public.profile_private (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   status_text text not null default '',
@@ -115,7 +120,7 @@ begin
     select p.id, p.display_name, p.neon_id, p.avatar_url
     from public.profiles p
     where p.id <> v_uid
-      and starts_with(lower(p.neon_id), v_prefix)
+      and lower(p.neon_id) like replace(v_prefix, '_', E'\\_') || '%' escape E'\\'
     order by p.neon_id
     limit 30;
 end;
