@@ -32,7 +32,9 @@ alter table public.messages
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         )
-        and file_size between 1 and 15728640)
+        and file_size between 1 and 15728640
+        and ((message_type = 'image' and file_mime in ('image/jpeg','image/png','image/webp'))
+          or (message_type = 'file' and file_mime not in ('image/jpeg','image/png','image/webp'))))
     );
 
 drop policy if exists "Users send as themselves" on public.messages;
@@ -63,8 +65,60 @@ with check (
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       )
-      and file_size between 1 and 15728640)
+      and file_size between 1 and 15728640
+      and ((message_type = 'image' and file_mime in ('image/jpeg','image/png','image/webp'))
+        or (message_type = 'file' and file_mime not in ('image/jpeg','image/png','image/webp'))))
   )
 );
+
+
+-- Server-side per-account message rate limit: 20 messages per rolling minute.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.message_rate_limits (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  window_started_at timestamptz not null,
+  message_count integer not null check (message_count between 1 and 20)
+);
+revoke all on table private.message_rate_limits from public, anon, authenticated;
+
+create or replace function private.enforce_message_rate_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_user_id uuid := (select auth.uid());
+  v_now timestamptz := clock_timestamp();
+  v_count integer;
+begin
+  if v_user_id is null or new.sender_id <> v_user_id then
+    raise insufficient_privilege using message = 'Invalid message sender';
+  end if;
+
+  insert into private.message_rate_limits(user_id, window_started_at, message_count)
+  values (v_user_id, v_now, 1)
+  on conflict (user_id) do update
+    set window_started_at = case
+          when private.message_rate_limits.window_started_at <= v_now - interval '1 minute' then v_now
+          else private.message_rate_limits.window_started_at end,
+        message_count = case
+          when private.message_rate_limits.window_started_at <= v_now - interval '1 minute' then 1
+          else private.message_rate_limits.message_count + 1 end
+  returning message_count into v_count;
+
+  if v_count > 20 then
+    raise exception 'Message rate limit exceeded. Try again shortly.' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$;
+revoke all on function private.enforce_message_rate_limit() from public, anon, authenticated;
+drop trigger if exists enforce_message_rate_limit on public.messages;
+create trigger enforce_message_rate_limit
+before insert on public.messages
+for each row execute function private.enforce_message_rate_limit();
 
 commit;
