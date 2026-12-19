@@ -16,7 +16,31 @@ function notifyUser(title,body,tag='neon-message'){
   if(!notificationEnabled||!('Notification'in window)||Notification.permission!=='granted')return;
   try{const n=new Notification(title,{body,tag});n.onclick=()=>{window.focus();n.close();};}catch(e){console.debug('Notification unavailable',e);}
 }
-async function enableNotifications(){if(!('Notification'in window)){alert('Этот браузер не поддерживает уведомления.');return;}const permission=await Notification.requestPermission();notificationEnabled=permission==='granted';localStorage.setItem('neon-notifications',notificationEnabled?'on':'off');$('#notifyBtn').classList.toggle('enabled',notificationEnabled);alert(notificationEnabled?'Уведомления включены.':'Разрешение на уведомления не выдано.');}
+const VAPID_PUBLIC_KEY='BCllHiS786kJNtF41ESOZIGHrXmlAfYIIQZ8f5TNMnBFUO3RJHCuFSArwkzQSSdZ3_K6gO7cZhuRoFlvUMO0o';
+function urlBase64ToUint8Array(base64String){const padding='='.repeat((4-base64String.length%4)%4);const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+async function enableNotifications(){
+  if(!user){alert('Сначала войди в NEON.');return;}
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
+    alert('Этот браузер не поддерживает Web Push. На iPhone открой NEON в Safari, добавь его на экран «Домой» и включи уведомления уже из установленного приложения.');
+    return;
+  }
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted'){notificationEnabled=false;localStorage.setItem('neon-notifications','off');alert('Разрешение на уведомления не выдано.');return;}
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    const {error}=await db.functions.invoke('push-register',{body:{subscription:subscription.toJSON()}});
+    if(error)throw error;
+    notificationEnabled=true;
+    localStorage.setItem('neon-notifications','on');
+    $('#notifyBtn').classList.add('enabled');
+    alert('Push-уведомления включены на этом устройстве.');
+  }catch(e){
+    console.error('Push subscription failed',e);
+    alert('Не удалось подключить push-уведомления. Проверь установку приложения и настройки NEON.');
+  }
+}
 function handleIncomingMessage(row){if(!row||row.recipient_id!==user?.id)return;if(peer?.id===row.sender_id&&currentScreen==='conversation')return;notifyUser('Новое сообщение NEON','Вам пришло новое сообщение.');}
 function showAuth(which='register'){ $('#auth').classList.remove('hidden');$('#mainApp').classList.add('hidden');$('#registerForm').classList.toggle('hidden',which!=='register');$('#loginForm').classList.toggle('hidden',which!=='login');$('#resetPasswordForm').classList.add('hidden');$('#resendConfirmation').classList.toggle('hidden',which!=='login');$('#showRegister').classList.toggle('active',which==='register');$('#showLogin').classList.toggle('active',which==='login'); }
 function screen(name){currentScreen=name;['home','contacts','contactDetail','conversation','profile'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==name));$('.tabs').classList.toggle('hidden',['conversation','contactDetail'].includes(name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
