@@ -3,10 +3,10 @@
 -- Then disable "Allow public access" in Supabase Dashboard > Realtime > Settings.
 -- This migration does not touch production until explicitly applied.
 -- Project: jqxaqqikervjyvizfnmn
+-- RLS is already enabled and managed by Supabase on realtime.messages.
+-- Do not ALTER the realtime table; Supabase now permits policy changes only.
 
 begin;
-
-alter table realtime.messages enable row level security;
 
 drop policy if exists "NEON connected users can receive private presence and typing" on realtime.messages;
 create policy "NEON connected users can receive private presence and typing"
