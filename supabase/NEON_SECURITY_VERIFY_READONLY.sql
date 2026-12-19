@@ -66,8 +66,19 @@ where n.nspname = 'neon_private'
 
 select has_schema_privilege('anon', 'neon_private', 'USAGE') as anon_schema_usage,
        has_schema_privilege('authenticated', 'neon_private', 'USAGE') as authenticated_schema_usage,
-       has_table_privilege('anon', 'neon_private.profile_search_rate_limits', 'SELECT,INSERT,UPDATE,DELETE') as anon_table_access,
-       has_table_privilege('authenticated', 'neon_private.profile_search_rate_limits', 'SELECT,INSERT,UPDATE,DELETE') as authenticated_table_access;
+       (has_table_privilege('anon', 'neon_private.profile_search_rate_limits', 'SELECT')
+        or has_table_privilege('anon', 'neon_private.profile_search_rate_limits', 'INSERT')
+        or has_table_privilege('anon', 'neon_private.profile_search_rate_limits', 'UPDATE')
+        or has_table_privilege('anon', 'neon_private.profile_search_rate_limits', 'DELETE')) as anon_table_access,
+       (has_table_privilege('authenticated', 'neon_private.profile_search_rate_limits', 'SELECT')
+        or has_table_privilege('authenticated', 'neon_private.profile_search_rate_limits', 'INSERT')
+        or has_table_privilege('authenticated', 'neon_private.profile_search_rate_limits', 'UPDATE')
+        or has_table_privilege('authenticated', 'neon_private.profile_search_rate_limits', 'DELETE')) as authenticated_table_access;
+
+select has_function_privilege('anon', 'public.neon_search_profiles(text)', 'EXECUTE') as anon_can_search,
+       has_function_privilege('authenticated', 'public.neon_search_profiles(text)', 'EXECUTE') as authenticated_can_search,
+       has_function_privilege('anon', 'public.neon_get_public_profiles(uuid[])', 'EXECUTE') as anon_can_get_profiles,
+       has_function_privilege('authenticated', 'public.neon_get_public_profiles(uuid[])', 'EXECUTE') as authenticated_can_get_profiles;
 
 -- 8) Storage bucket visibility and restrictions.
 select id, public, file_size_limit, allowed_mime_types
