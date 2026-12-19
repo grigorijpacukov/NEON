@@ -14,9 +14,7 @@ create policy "Users read own profile"
 drop policy if exists "Users create own profile" on public.profiles;
 
 revoke all on table public.profiles from anon, authenticated;
-revoke select (id, display_name, neon_id, created_at, avatar_url)
-  on table public.profiles from anon, authenticated;
-revoke update (display_name, avatar_url)
+revoke all privileges (id, display_name, neon_id, created_at, avatar_url)
   on table public.profiles from anon, authenticated;
 
 grant select (id, display_name, neon_id, created_at, avatar_url)
