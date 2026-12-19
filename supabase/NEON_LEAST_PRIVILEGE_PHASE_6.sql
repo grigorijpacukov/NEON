@@ -18,7 +18,7 @@ revoke truncate, trigger
   from anon, authenticated;
 
 -- REFERENCES can also be granted at column level; revoke it explicitly for every column.
-revoke references (id, display_name, neon_id, created_at, avatar_url, status_text, last_seen_at)
+revoke references (id, display_name, neon_id, created_at, avatar_url)
   on table public.profiles from anon, authenticated;
 revoke references (id, sender_id, recipient_id, body, created_at, message_type, file_path, file_name, file_mime, file_size)
   on table public.messages from anon, authenticated;
