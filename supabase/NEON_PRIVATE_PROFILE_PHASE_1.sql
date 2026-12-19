@@ -84,7 +84,7 @@ begin
     select p.id, p.display_name, p.neon_id, p.avatar_url
     from public.profiles p
     where p.id <> (select auth.uid())
-      and lower(p.neon_id) like v_prefix || '%'
+      and starts_with(lower(p.neon_id), v_prefix)
     order by p.neon_id
     limit 30;
 end;
