@@ -55,7 +55,13 @@ join pg_namespace n on n.oid = p.pronamespace
 where n.nspname in ('public','neon_private')
 order by 1,2;
 
--- 7) Private profile-search rate limiter and function access.
+-- 7) Prefix-search index, private rate limiter, and function access.
+select indexname, indexdef
+from pg_indexes
+where schemaname = 'public'
+  and tablename = 'profiles'
+  and indexname = 'profiles_neon_id_prefix_idx';
+
 select n.nspname as schema_name, c.relname as table_name,
        c.relrowsecurity as rls_enabled,
        coalesce(array_to_string(c.relacl, ', '), 'default ACL') as acl
