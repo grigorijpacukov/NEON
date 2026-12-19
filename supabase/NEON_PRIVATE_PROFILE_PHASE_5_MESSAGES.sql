@@ -88,7 +88,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 declare
   v_user_id uuid := (select auth.uid());
   v_now timestamptz := clock_timestamp();
@@ -114,7 +114,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 revoke all on function neon_private.enforce_message_rate_limit() from public, anon, authenticated;
 drop trigger if exists enforce_message_rate_limit on public.messages;
 create trigger enforce_message_rate_limit
