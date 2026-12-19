@@ -55,7 +55,21 @@ join pg_namespace n on n.oid = p.pronamespace
 where n.nspname in ('public','neon_private')
 order by 1,2;
 
--- 7) Storage bucket visibility and restrictions.
+-- 7) Private profile-search rate limiter and function access.
+select n.nspname as schema_name, c.relname as table_name,
+       c.relrowsecurity as rls_enabled,
+       coalesce(array_to_string(c.relacl, ', '), 'default ACL') as acl
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'neon_private'
+  and c.relname = 'profile_search_rate_limits';
+
+select has_schema_privilege('anon', 'neon_private', 'USAGE') as anon_schema_usage,
+       has_schema_privilege('authenticated', 'neon_private', 'USAGE') as authenticated_schema_usage,
+       has_table_privilege('anon', 'neon_private.profile_search_rate_limits', 'SELECT,INSERT,UPDATE,DELETE') as anon_table_access,
+       has_table_privilege('authenticated', 'neon_private.profile_search_rate_limits', 'SELECT,INSERT,UPDATE,DELETE') as authenticated_table_access;
+
+-- 8) Storage bucket visibility and restrictions.
 select id, public, file_size_limit, allowed_mime_types
 from storage.buckets
 where id in ('neon-avatars','neon-chat-files')
