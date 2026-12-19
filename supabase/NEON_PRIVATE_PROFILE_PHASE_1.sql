@@ -5,6 +5,19 @@
 
 begin;
 
+-- Keep profile search from becoming an unrestricted account-enumeration endpoint.
+-- The table is private and is writable only by the SECURITY DEFINER RPC below.
+create schema if not exists neon_private;
+revoke all on schema neon_private from public, anon, authenticated;
+
+create table if not exists neon_private.profile_search_rate_limits (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  window_started_at timestamptz not null,
+  request_count integer not null check (request_count between 1 and 11)
+);
+alter table neon_private.profile_search_rate_limits enable row level security;
+revoke all on table neon_private.profile_search_rate_limits from public, anon, authenticated;
+
 create table if not exists public.profile_private (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   status_text text not null default '',
@@ -68,9 +81,12 @@ security definer
 set search_path = ''
 as $function$
 declare
+  v_uid uuid := (select auth.uid());
   v_prefix text := lower(btrim(coalesce(p_prefix, '')));
+  v_now timestamptz := clock_timestamp();
+  v_request_count integer;
 begin
-  if (select auth.uid()) is null then
+  if v_uid is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
 
@@ -80,10 +96,25 @@ begin
     return;
   end if;
 
+  insert into neon_private.profile_search_rate_limits(user_id, window_started_at, request_count)
+  values (v_uid, v_now, 1)
+  on conflict (user_id) do update
+    set window_started_at = case
+          when neon_private.profile_search_rate_limits.window_started_at <= v_now - interval '1 minute' then v_now
+          else neon_private.profile_search_rate_limits.window_started_at end,
+        request_count = case
+          when neon_private.profile_search_rate_limits.window_started_at <= v_now - interval '1 minute' then 1
+          else neon_private.profile_search_rate_limits.request_count + 1 end
+  returning request_count into v_request_count;
+
+  if v_request_count > 10 then
+    raise exception 'Profile search rate limit exceeded. Try again shortly.' using errcode = 'P0001';
+  end if;
+
   return query
     select p.id, p.display_name, p.neon_id, p.avatar_url
     from public.profiles p
-    where p.id <> (select auth.uid())
+    where p.id <> v_uid
       and starts_with(lower(p.neon_id), v_prefix)
     order by p.neon_id
     limit 30;
