@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "IRONPLAN — домашние тренировки",
+  "short_name": "IRONPLAN",
+  "description": "Персональные домашние тренировки и прогресс.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090910",
+  "theme_color": "#090910",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
