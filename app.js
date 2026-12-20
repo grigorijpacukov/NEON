@@ -46,7 +46,36 @@ function handleIncomingMessage(row){if(!row||row.recipient_id!==user?.id)return;
 function showAuth(which='register'){ $('#auth').classList.remove('hidden');$('#mainApp').classList.add('hidden');$('#registerForm').classList.toggle('hidden',which!=='register');$('#loginForm').classList.toggle('hidden',which!=='login');$('#resetPasswordForm').classList.add('hidden');$('#resendConfirmation').classList.toggle('hidden',which!=='login');$('#showRegister').classList.toggle('active',which==='register');$('#showLogin').classList.toggle('active',which==='login'); }
 function screen(name){currentScreen=name;['home','contacts','contactDetail','conversation','profile'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==name));$('.tabs').classList.toggle('hidden',['conversation','contactDetail'].includes(name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
 async function getProfile(u){let {data,error}=await db.from('profiles').select('id,display_name,neon_id,avatar_url,status_text').eq('id',u.id).maybeSingle();if(error)throw error;if(!data){for(let i=0;i<5&&!data;i++){await new Promise(r=>setTimeout(r,500));({data,error}=await db.from('profiles').select('id,display_name,neon_id,avatar_url,status_text').eq('id',u.id).maybeSingle());if(error)throw error;}}if(!data)throw new Error(t('profileLoad'));return data;}
-async function enter(u){user=u;$('#adminLink').classList.toggle('hidden',u.id!==ADMIN_USER_ID);try{profile=await getProfile(u);}catch(e){msg('Вход выполнен, но профиль не загрузился: '+e.message);return;}$('#profileName').textContent=profile.display_name||'NEON';$('#profileNeonId').textContent=profile.neon_id||'';$('#profileEmail').textContent=u.email||'';const {data:phoneData}=await db.rpc('neon_get_my_phone');$('#phoneNumber').value=phoneData?.[0]?.phone_e164||'';$('#phoneDiscoverable').checked=phoneData?.[0]?.discoverable??true;$('#profileStatus').textContent=profile.status_text||'';$('#editName').value=profile.display_name||'';$('#editStatus').value=profile.status_text||'';paintAvatar($('#profileAvatar'),profile);$('#auth').classList.add('hidden');$('#mainApp').classList.remove('hidden');applyLanguage();screen('home');await loadChats();await loadSavedContacts();startRealtime();startPresence();$('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');}
+
+
+// Проверка версии NEON и уведомление об обновлении.
+async function checkNeonUpdate(){
+  try{
+    const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
+    if(!response.ok)return;
+    const info=await response.json();
+    if(!info.version)return;
+    const saved=localStorage.getItem('neon-app-version');
+    if(!saved){localStorage.setItem('neon-app-version',info.version);return;}
+    if(saved===info.version)return;
+    localStorage.setItem('neon-app-version',info.version);
+    let banner=document.getElementById('neonUpdateNotice');
+    if(!banner){
+      banner=document.createElement('div');
+      banner.id='neonUpdateNotice';
+      banner.setAttribute('role','status');
+      banner.style.cssText='position:fixed;z-index:9999;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 12px);padding:16px 18px;border:1px solid #26e6ff;border-radius:16px;background:#101827;color:#fff;box-shadow:0 12px 40px #0009;font:14px/1.45 system-ui,sans-serif';
+      document.body.appendChild(banner);
+    }
+    banner.innerHTML='<strong style="display:block;font-size:16px;margin-bottom:4px">✦ '+(language==='ru'?'NEON обновлён':'NEON updated')+'</strong><span>'+(language==='ru'?'Приложение обновлено. Закрой и открой NEON, если изменения ещё не появились.':'The app has been updated. Reopen NEON if changes are not visible yet.')+'</span><button type="button" aria-label="Закрыть" style="float:right;margin-left:12px;background:transparent;border:0;color:#fff;font-size:20px">×</button>';
+    banner.querySelector('button').onclick=()=>banner.remove();
+    if(notificationEnabled&&'Notification'in window&&Notification.permission==='granted'){
+      try{new Notification('NEON обновлён',{body:info.message||'Доступна новая версия приложения.',tag:'neon-update'});}catch(_){}
+    }
+  }catch(error){console.debug('NEON update check failed:',error);}
+}
+
+async function enter(u){user=u;checkNeonUpdate();$('#adminLink').classList.toggle('hidden',u.id!==ADMIN_USER_ID);try{profile=await getProfile(u);}catch(e){msg('Вход выполнен, но профиль не загрузился: '+e.message);return;}$('#profileName').textContent=profile.display_name||'NEON';$('#profileNeonId').textContent=profile.neon_id||'';$('#profileEmail').textContent=u.email||'';const {data:phoneData}=await db.rpc('neon_get_my_phone');$('#phoneNumber').value=phoneData?.[0]?.phone_e164||'';$('#phoneDiscoverable').checked=phoneData?.[0]?.discoverable??true;$('#profileStatus').textContent=profile.status_text||'';$('#editName').value=profile.display_name||'';$('#editStatus').value=profile.status_text||'';paintAvatar($('#profileAvatar'),profile);$('#auth').classList.add('hidden');$('#mainApp').classList.remove('hidden');applyLanguage();screen('home');await loadChats();await loadSavedContacts();startRealtime();startPresence();$('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');}
 function startPolling(){if(poller)return;poller=setInterval(()=>{if(peer)loadMessages();else if(user)loadChats();},5000);}
 async function stopRealtime(){realtimeReady=false;if(realtimeChannel){const channel=realtimeChannel;realtimeChannel=null;try{await db.removeChannel(channel);}catch(e){console.warn('Realtime cleanup:',e);}}}
 function startRealtime(){if(!user)return;stopRealtime().finally(()=>{if(!user)return;realtimeChannel=db.channel('neon-messages-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'sender_id=eq.'+user.id},payload=>onMessageChange(payload)).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'recipient_id=eq.'+user.id},payload=>onMessageChange(payload)).subscribe(status=>{if(status==='SUBSCRIBED'){realtimeReady=true;if(poller){clearInterval(poller);poller=null;}}else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){realtimeReady=false;startPolling();}});setTimeout(()=>{if(!realtimeReady)startPolling();},7000);});}
