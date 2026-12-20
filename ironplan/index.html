@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090910"><title>IRONPLAN</title>
+<meta name="theme-color" content="#090910"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IRONPLAN"><meta name="description" content="Персональный план домашних тренировок и отслеживание прогресса."><link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg"><title>IRONPLAN</title>
 <style>
 :root{--bg:#090910;--panel:#141420;--panel2:#1b1b2a;--line:#2b2b40;--txt:#f5f4ff;--muted:#9998ad;--p:#9b6cff;--p2:#6f42d9;--green:#57dfaa}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -5%,#292044 0,transparent 35%),var(--bg);color:var(--txt);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -130,4 +130,6 @@ function saveProfile(){profile.name=$('profileName').value.trim().slice(0,30);lo
 function renderProfile(){ $('profileName').value=profile.name||'';$('profileHeading').textContent=profile.name||'Мой профиль';$('profileGoal').textContent=data?goalLabels[data.goal]:'—';$('profileLevel').textContent=data?levelLabels[data.level]:'—';$('profileFreq').textContent=data?data.freq:'—';const n=data?.done.length||0,total=data?data.freq*4:0;$('profileDone').textContent=n;$('profilePercent').textContent=total?Math.round(n/total*100)+'%':'0%';$('profileSince').textContent=data?new Date(data.created).toLocaleDateString('ru-RU'):'—'}
 if(data){$('setup').classList.add('hidden');render()}else show('setup');
 initAuth().catch(e=>showAuthError(e.message||'Не удалось проверить аккаунт'));
+
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA offline support unavailable',e)));}
 </script></body></html>
