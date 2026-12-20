@@ -1,1 +1,21 @@
-{"name":"NEON Messenger","short_name":"NEON","start_url":"./","display":"standalone","background_color":"#070a12","theme_color":"#070a12","description":"Твоё общение. Твои правила."}
+{
+  "id": "./",
+  "name": "NEON Messenger",
+  "short_name": "NEON",
+  "description": "Твоё общение. Твои правила.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070a12",
+  "theme_color": "#070a12",
+  "icons": [
+    {
+      "src": "./icons/neon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
