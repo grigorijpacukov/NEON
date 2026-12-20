@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090910"><title>IRONPLAN</title>
+<style>
+:root{--bg:#090910;--panel:#141420;--panel2:#1b1b2a;--line:#2b2b40;--txt:#f5f4ff;--muted:#9998ad;--p:#9b6cff;--p2:#6f42d9;--green:#57dfaa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -5%,#292044 0,transparent 35%),var(--bg);color:var(--txt);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:24px 18px 14px;max-width:760px;margin:auto} .brand{font-weight:900;letter-spacing:3px;font-size:23px}.brand span{color:var(--p)}.tag{color:var(--muted);font-size:12px;margin-top:5px}
+main{max-width:760px;margin:auto;padding:8px 16px 110px}.hero{background:linear-gradient(135deg,#251b3d,#151522 70%);border:1px solid #47356a;border-radius:22px;padding:20px;margin:10px 0 18px}.eyebrow{color:#c3a9ff;font-size:11px;letter-spacing:1.8px;font-weight:800}.hero h1{font-size:27px;line-height:1.12;margin:9px 0}.hero p{color:#c4c0d2;margin:0;line-height:1.5}.section{font-size:17px;font-weight:800;margin:22px 2px 12px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.field,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:9px}select,input{width:100%;background:#202031;color:white;border:1px solid #39394f;border-radius:11px;padding:12px;font-size:14px;outline:none}button{border:0;border-radius:13px;padding:13px 15px;font-weight:800;font-size:14px;cursor:pointer;color:white;background:linear-gradient(135deg,var(--p),var(--p2))}.primary{width:100%;margin-top:14px;padding:16px}.secondary{background:#28243a;border:1px solid #494064;color:#e8ddff}.muted{color:var(--muted)}.program{display:flex;align-items:center;gap:12px}.emoji{width:42px;height:42px;border-radius:13px;background:#28203c;display:grid;place-items:center;font-size:21px}.program strong{display:block}.program small{color:var(--muted)}.day{margin-bottom:10px}.daytop{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.daytop b{font-size:14px}.pill{font-size:11px;color:#d4c2ff;background:#30234b;padding:6px 9px;border-radius:20px}.exercise{padding:11px 0;border-top:1px solid #2b2b3c;display:flex;justify-content:space-between;gap:12px}.exercise small{display:block;color:var(--muted);margin-top:4px}.done{color:var(--green);font-size:12px;font-weight:800}.check{width:23px;height:23px;accent-color:var(--p)}.progress{height:8px;background:#29293a;border-radius:9px;overflow:hidden;margin:12px 0}.progress i{display:block;height:100%;background:linear-gradient(90deg,#7a4be5,#c09cff);width:0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}.stat b{font-size:22px;display:block}.stat small{color:var(--muted);font-size:11px}.tabs{position:fixed;bottom:0;left:0;right:0;background:#10101bed;border-top:1px solid var(--line);display:flex;justify-content:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));backdrop-filter:blur(16px)}.tabs button{flex:1;max-width:240px;background:transparent;color:var(--muted);padding:10px 6px}.tabs button.active{background:#2a2140;color:#e8dfff}.hidden{display:none!important}.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+.session{background:#171522;border:1px solid #554078;border-radius:18px;padding:16px;margin:14px 0}.session-ex{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}.session-ex input{width:22px;height:22px;accent-color:var(--p);flex:none}.demo{width:58px;height:58px;flex:none;border-radius:14px;background:#28203c;display:grid;place-items:center}.figure{font-size:28px;animation:moveDemo 1.8s ease-in-out infinite alternate;display:inline-block}@keyframes moveDemo{from{transform:translateY(3px) rotate(-5deg)}to{transform:translateY(-3px) rotate(5deg)}}.timer{font-size:42px;font-weight:900;text-align:center;letter-spacing:2px;margin:8px}.timer-actions{display:flex;gap:8px}.timer-actions button{flex:1}.session-ex small{display:block;color:var(--muted);line-height:1.45;margin-top:4px}.video-link{display:inline-block;margin-top:8px;color:#c9adff;font-size:12px;font-weight:800;text-decoration:none;border:1px solid #554078;border-radius:9px;padding:7px 10px}.profile-hero{display:flex;align-items:center;gap:14px}.avatar{width:58px;height:58px;border-radius:18px;background:#30234b;display:grid;place-items:center;font-size:28px}.profile-field{margin:10px 0}.profile-field label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}.auth-card{margin:14px 0;background:#171522;border:1px solid #554078;border-radius:18px;padding:16px}.auth-card input{margin:6px 0 12px}.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.auth-status{font-size:12px;color:#c9adff;margin:8px 0}.auth-error{font-size:12px;color:#ff9d9d;line-height:1.45;margin-top:8px}.sync-state{font-size:11px;color:var(--green);margin-top:8px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style></head>
+<body>
+<header><div class="brand">IRON<span>PLAN</span></div><div class="tag">ТВОЯ СИСТЕМА. ТВОЙ ПРОГРЕСС.</div></header>
+<main>
+<section id="setup">
+ <div class="hero"><div class="eyebrow">ПЕРСОНАЛЬНЫЙ ТРЕНИРОВОЧНЫЙ ПЛАН</div><h1>Построй форму<br>по своему плану.</h1><p>Домашние тренировки для новичков. Начни без тренажёров и обязательного инвентаря, постепенно повышая нагрузку.</p></div>
+ <div class="section">Настрой свою программу</div>
+ <div class="grid">
+  <div class="field"><label>ТВОЯ ЦЕЛЬ</label><select id="goal"><option value="mass">Набор мышечной массы</option><option value="strength">Рост силы</option><option value="loss">Похудение и тонус</option></select></div>
+  <div class="field"><label>УРОВЕНЬ ПОДГОТОВКИ</label><select id="level"><option value="beginner">Новичок</option><option value="middle">Средний</option><option value="advanced">Продвинутый</option></select></div>
+  <div class="field"><label>ТРЕНИРОВОК В НЕДЕЛЮ</label><select id="freq"><option value="3" selected>3 дня</option><option value="4" disabled>4 дня (скоро)</option><option value="5" disabled>5 дней (скоро)</option></select></div>
+  <div class="field"><label>ДЛИТЕЛЬНОСТЬ</label><select id="duration"><option value="20">20 минут</option><option value="25" selected>25 минут</option><option value="30">30 минут</option></select></div>
+ </div>
+ <button class="primary" onclick="generate()">СОЗДАТЬ МОЙ ПЛАН <span>→</span></button>
+ <div class="note">Начинай спокойно. Перед занятием разомнись 4–5 минут. Останавливайся при резкой боли, головокружении или плохом самочувствии. Между тренировками оставляй день отдыха.</div>
+</section>
+<section id="plan" class="hidden">
+ <div class="hero"><div class="eyebrow">ТВОЯ ПРОГРАММА • 4 НЕДЕЛИ</div><h1 id="planTitle">Тренировочный план</h1><p id="planDesc"></p></div>
+ <div class="stats"><div class="stat"><b id="statDays">3</b><small>ТРЕНИРОВКИ / НЕД.</small></div><div class="stat"><b>4</b><small>НЕДЕЛИ</small></div><div class="stat"><b id="statDone">0%</b><small>ВЫПОЛНЕНО</small></div></div>
+ <div class="section">Прогресс программы</div><div class="progress"><i id="bar"></i></div><div class="muted" id="progressText" style="font-size:12px">0 из 12 тренировок завершено</div>
+ <div class="section">Расписание недели</div><div class="note">Например: понедельник, среда и пятница. Между занятиями оставляй день восстановления.</div><div id="week"></div>
+ <button class="secondary primary" onclick="resetPlan()">ИЗМЕНИТЬ ПАРАМЕТРЫ</button>
+</section>
+<section id="statsPage" class="hidden">
+ <div class="hero"><div class="eyebrow">ТВОЯ ДИСЦИПЛИНА</div><h1>Прогресс без догадок.</h1><p>Отмечай завершённые тренировки. План и отметки сохраняются локально, а после входа копируются в облако.</p></div>
+ <div class="stats"><div class="stat"><b id="totalDone">0</b><small>ТРЕНИРОВОК</small></div><div class="stat"><b id="streak">0</b><small>ТРЕНИРОВОК / НЕД.</small></div><div class="stat"><b id="completion">0%</b><small>ВЫПОЛНЕНО</small></div></div>
+ <div class="section">Как пользоваться</div><div class="card"><p>1. Создай план под свою цель.</p><p>2. Открывай тренировку в нужный день.</p><p>3. Отмечай упражнения после выполнения.</p><p>4. Завершай тренировку, чтобы обновить статистику.</p></div>
+</section>
+<section id="profilePage" class="hidden">
+ <div class="hero"><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><div class="profile-hero"><div class="avatar">👤</div><div><h1 id="profileHeading" style="margin:0 0 5px">Мой профиль</h1><p>Твой тренировочный путь в IRONPLAN.</p></div></div></div>
+ <div class="auth-card"><div class="section" style="margin-top:0">Аккаунт IRONPLAN</div><div id="authStatus" class="auth-status">Не выполнен вход. Войди, чтобы хранить прогресс в облаке.</div><label class="muted" for="authEmail">ЭЛЕКТРОННАЯ ПОЧТА</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com"><label class="muted" for="authPassword">ПАРОЛЬ</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Минимум 8 символов"><div class="auth-actions"><button onclick="signIn()">ВОЙТИ</button><button class="secondary" onclick="signUp()">РЕГИСТРАЦИЯ</button></div><button id="signOutBtn" class="secondary" style="width:100%;margin-top:8px;display:none" onclick="signOut()">ВЫЙТИ ИЗ АККАУНТА</button><div id="authError" class="auth-error"></div><div id="syncState" class="sync-state">Синхронизация появится после входа.</div><div class="note">Используется та же система аккаунтов Supabase, что и у NEON. Если включено подтверждение почты, подтверди адрес по письму. Не используй пароль от почты.</div></div>
+ <div class="card"><div class="section" style="margin-top:0">Данные профиля</div><div class="profile-field"><label for="profileName">ИМЯ ИЛИ НИКНЕЙМ</label><input id="profileName" maxlength="30" placeholder="Например, Гриша"></div><button style="width:100%" onclick="saveProfile()">СОХРАНИТЬ ПРОФИЛЬ</button><div class="note">После входа имя, программа и отметки будут синхронизироваться между устройствами.</div></div>
+ <div class="section">Твои параметры</div><div class="stats"><div class="stat"><b id="profileGoal">—</b><small>ЦЕЛЬ</small></div><div class="stat"><b id="profileLevel">—</b><small>УРОВЕНЬ</small></div><div class="stat"><b id="profileFreq">—</b><small>ДНЕЙ / НЕД.</small></div></div>
+ <div class="section">Твои результаты</div><div class="stats"><div class="stat"><b id="profileDone">0</b><small>ТРЕНИРОВОК</small></div><div class="stat"><b id="profilePercent">0%</b><small>ПЛАН ВЫПОЛНЕН</small></div><div class="stat"><b id="profileSince">—</b><small>СТАРТ</small></div></div>
+ <div class="note">После входа в аккаунт прогресс хранится в облаке и доступен на других устройствах.</div>
+</section>
+<section id="sessionPage" class="hidden">
+ <div class="hero"><div class="eyebrow">ТРЕНИРОВКА В ПРОЦЕССЕ</div><h1 id="sessionTitle">Твоя тренировка</h1><p>Двигайся в комфортном темпе. Отмечай упражнение после выполнения.</p></div>
+ <div class="session"><div class="muted" style="text-align:center;font-size:12px">ТАЙМЕР ОТДЫХА</div><div class="timer" id="timerDisplay">01:00</div><div class="timer-actions"><button onclick="startTimer()">СТАРТ</button><button class="secondary" onclick="resetTimer()">СБРОС</button><button class="secondary" onclick="skipTimer()">ПРОПУСТИТЬ</button></div><div class="note" style="text-align:center">Отдыхай примерно 60–90 секунд между подходами. Если дыхание ещё не восстановилось, отдохни дольше.</div></div>
+ <div class="section">Упражнения</div><div id="sessionExercises"></div>
+ <button class="primary" onclick="finishSession()">ЗАВЕРШИТЬ ТРЕНИРОВКУ</button><button class="secondary primary" onclick="closeSession()">ВЕРНУТЬСЯ К ПЛАНУ</button>
+</section>
+</main>
+<nav class="tabs"><button id="tabPlan" class="active" onclick="show('plan')">▦ План</button><button id="tabStats" onclick="show('statsPage')">◷ Прогресс</button><button id="tabSetup" onclick="show('setup')">⚙ Настройки</button><button id="tabProfile" onclick="show('profilePage')">☺ Профиль</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://jqxaqqikervjyvizfnmn.supabase.co";
+const SUPABASE_KEY="sb_publishable_rONnRhh62frS0AcpuOjfKQ_-5xg8BDj";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,cloudSaveQueue=Promise.resolve();
+const $=id=>document.getElementById(id);
+const names={mass:'Сильнее с каждой неделей',strength:'База силы дома',loss:'Активность и тонус'};
+const pools={
+ fullA:[['Приседание до стула','Ноги','2 × 8–10','Отводи таз назад и мягко касайся стула. Колени направляй туда же, куда носки.'],['Отжимание от стены','Грудь и руки','2 × 8–10','Поставь ладони на стену на уровне груди. Сгибай локти и держи корпус ровным.'],['Ягодичный мост','Ягодицы','2 × 10–12','Лёжа на спине, согни колени. Подними таз, напряги ягодицы и опусти плавно.'],['Птица-собака','Кор и спина','2 × 6 на сторону','На четвереньках вытягивай противоположные руку и ногу, не прогибая поясницу.']],
+ fullB:[['Неглубокий обратный выпад с опорой','Ноги','2 × 6 на сторону','Держись за устойчивую опору. Сделай небольшой шаг назад и опускайся только на комфортную глубину.'],['Отжимание от высокой опоры','Грудь и руки','2 × 6–10','Упрись руками в устойчивый стол или подоконник. Корпус держи прямым.'],['Подъём на носки','Икры','2 × 12','Поднимайся плавно, задержись наверху и медленно опускайся. При необходимости держись за стену.'],['Dead bug','Мышцы живота','2 × 6 на сторону','Лёжа на спине, поочерёдно опускай противоположные руку и ногу, сохраняя поясницу стабильной.']],
+ fullC:[['Приседание до стула','Ноги','2 × 10','Двигайся медленно, не падай на стул. При необходимости используй опору.'],['Отжимание от стены','Грудь и руки','2 × 10','Держи тело прямым и не разводи локти слишком широко.'],['Ягодичный мост','Ягодицы','2 × 12','Поднимай таз без переразгибания поясницы.'],['Подъём коленей стоя','Общая активность','2 × 30 сек','Маршируй на месте в комфортном темпе, не задерживай дыхание.']]
+};
+let data=JSON.parse(localStorage.getItem('ironplan')||'null');
+let activeSession=null,timerLeft=60,timerHandle=null;
+let profile=JSON.parse(localStorage.getItem('ironplan_profile')||'{"name":""}');
+const goalLabels={mass:'Масса',strength:'Сила',loss:'Тонус'};const levelLabels={beginner:'Новичок',middle:'Средний',advanced:'Продвинутый'};
+if(data && (!data.split || !data.split.every(x=>pools[x]))) data=null;
+function save(){localStorage.setItem('ironplan',JSON.stringify(data));if(currentUser) persistCloud().catch(e=>showAuthError(e.message||'Не удалось сохранить данные в облаке.'));}
+function showAuthError(message=''){$('authError').textContent=message}
+function setAuthStatus(message,online=false){$('authStatus').textContent=message;$('syncState').textContent=online?'Облачная синхронизация включена.':'Синхронизация появится после входа.';$('signOutBtn').style.display=currentUser?'block':'none'}
+function persistCloud(){if(!currentUser)return Promise.resolve();const userId=currentUser.id;const payload={user_id:userId,display_name:profile.name||'',goal:data?.goal||'strength',experience_level:data?.level||'beginner',plan_data:data||{},updated_at:new Date().toISOString()};cloudSaveQueue=cloudSaveQueue.then(async()=>{if(currentUser?.id!==userId)return;const {error}=await supabaseClient.from('ironplan_profiles').upsert(payload,{onConflict:'user_id'});if(error)throw error;$('syncState').textContent='✓ Данные сохранены в облаке'});return cloudSaveQueue}
+async function loadCloud(user){if(!user)return;currentUser=user;showAuthError('');setAuthStatus('Выполнен вход: '+(user.email||'аккаунт'),true);$('authEmail').value=user.email||'';$('authPassword').value='';try{const {data:row,error}=await supabaseClient.from('ironplan_profiles').select('display_name,goal,experience_level,plan_data').eq('user_id',user.id).maybeSingle();if(error)throw error;const owner=localStorage.getItem('ironplan_owner');if(row){profile={name:row.display_name||''};data=row.plan_data&&Object.keys(row.plan_data).length?row.plan_data:null;localStorage.setItem('ironplan_profile',JSON.stringify(profile));if(data)localStorage.setItem('ironplan',JSON.stringify(data));else localStorage.removeItem('ironplan');}else if(owner===user.id||(!owner&&data)){localStorage.setItem('ironplan_owner',user.id);await persistCloud();}else{data=null;profile={name:''};localStorage.removeItem('ironplan');localStorage.setItem('ironplan_profile',JSON.stringify(profile));await persistCloud();}localStorage.setItem('ironplan_owner',user.id);if(data){$('setup').classList.add('hidden');render();show('plan')}else show('setup');renderProfile();$('syncState').textContent='✓ Синхронизация активна';}catch(e){showAuthError(e.message||'Ошибка загрузки данных');}}
+async function signUp(){showAuthError('');const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<8){showAuthError('Введи корректную почту и пароль минимум из 8 символов.');return}const {data:res,error}=await supabaseClient.auth.signUp({email,password});if(error){showAuthError(error.message);return}if(res.session){await loadCloud(res.user)}else{$('authStatus').textContent='Аккаунт создан. Проверь почту и подтверди регистрацию, затем войди.';$('syncState').textContent='Ожидается подтверждение почты.'}}
+async function signIn(){showAuthError('');const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){showAuthError('Введи почту и пароль.');return}const {data:res,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){showAuthError(error.message);return}await loadCloud(res.user)}
+async function signOut(){await supabaseClient.auth.signOut();currentUser=null;setAuthStatus('Ты вышел из аккаунта. Локальные данные останутся на этом устройстве.',false);$('authError').textContent='';}
+supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session?.user)setTimeout(()=>loadCloud(session.user),0);if(event==='SIGNED_OUT'){currentUser=null;setAuthStatus('Не выполнен вход. Войди, чтобы хранить прогресс в облаке.',false)}});
+async function initAuth(){const {data:res}=await supabaseClient.auth.getSession();if(res.session?.user)await loadCloud(res.session.user);else setAuthStatus('Не выполнен вход. Войди, чтобы хранить прогресс в облаке.',false)}
+function generate(){
+ const goal=$('goal').value,level=$('level').value,freq=+$('freq').value,duration=+$('duration').value;
+ let split=freq===3?['fullA','fullB','fullC']:['fullA','fullB','fullC'];
+ data={goal,level,freq,duration,done:[],created:Date.now(),split};
+ save();render();show('plan');
+}
+function render(){
+ if(!data)return;
+ $('setup').classList.add('hidden');$('plan').classList.remove('hidden');
+ $('planTitle').textContent=names[data.goal];$('planDesc').textContent=`Домашняя программа • ${levelLabels[data.level]} • ${data.freq} тренировки в неделю • около ${data.duration} минут • без обязательного инвентаря`;
+ $('statDays').textContent=data.freq;
+ const total=data.freq*4,done=data.done.length,pct=Math.round(done/total*100);
+ $('statDone').textContent=pct+'%';$('bar').style.width=pct+'%';$('progressText').textContent=`${done} из ${total} тренировок завершено`;
+ $('totalDone').textContent=done;$('streak').textContent=data.freq;$('completion').textContent=pct+'%';
+ const dayNames=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+ const indices=data.freq===3?[0,2,4]:data.freq===4?[0,1,3,5]:[0,1,2,4,5];
+ $('week').innerHTML='';
+ for(let w=0;w<4;w++){
+  const heading=document.createElement('div');heading.className='section';heading.textContent=`Неделя ${w+1}`;$('week').append(heading);
+  data.split.forEach((type,i)=>{
+   const key=`${w}-${i}`,isDone=data.done.includes(key),box=document.createElement('div');box.className='card day';
+   const label=['Всё тело A','Всё тело B','Всё тело C'][i];
+   const exercises=pools[type].map((e,j)=>`<div class="exercise"><div><strong>${e[0]}</strong><small>${e[1]} • ${prescription(e[2],w,j)}</small><small>${e[3]}</small><a class="video-link" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e[0]+' техника выполнения для начинающих')}" target="_blank" rel="noopener">▶ ВИДЕОИНСТРУКЦИЯ</a></div><span class="${isDone?'done':''}">${isDone?'✓':''}</span></div>`).join('');
+   box.innerHTML=`<div class="daytop"><b>${label}</b><span class="pill">${isDone?'Завершено':data.duration+' мин'}</span></div><div class="muted" style="font-size:12px;margin-bottom:7px">${dayNames[indices[i]]} • ${names[data.goal]}</div><div class="note">${weekHint(w)}</div>${exercises}<button class="${isDone?'secondary':''}" style="width:100%;margin-top:12px" onclick="${isDone?`toggleDone('${key}')`:`startSession('${key}','${type}',${w},'${label}')`}">${isDone?'ОТМЕНИТЬ ОТМЕТКУ':'НАЧАТЬ ТРЕНИРОВКУ'}</button>`;
+   $('week').append(box);
+  });
+ }
+}
+function weekHint(w){return ['Неделя 1: освоение движений и спокойный темп.','Неделя 2: если техника уверенная, добавь 1 повторение там, где это комфортно.','Неделя 3: при хорошем самочувствии добавь один подход к первым двум упражнениям.','Неделя 4: закрепи технику. Не увеличивай нагрузку через силу.'][w]}
+function prescription(base,w,index){let m=base.match(/(\d+) × (.+)/);if(!m)return base;let sets=+m[1],reps=m[2];if(w===1)reps=reps.replace(/(\d+)(?:–(\d+))?/,(_,a,b)=>b?`${+a+1}–${+b+1}`:`${+a+1}`);if(w===2&&index<2)sets+=1;if(w===3)reps=reps.replace(/(\d+)(?:–(\d+))?/,(_,a,b)=>b?`${+a+1}–${+b+1}`:`${+a+1}`);return `${sets} × ${reps}`}
+function startSession(key,type,week,label){resetTimer();activeSession={key,type,week,label};$('sessionTitle').textContent=label;$('sessionExercises').innerHTML=pools[type].map((e,i)=>`<div class="session-ex"><div class="demo"><span class="figure">${['🏃','💪','🧘','🦵'][i%4]}</span></div><div style="flex:1"><b>${e[0]}</b><small>${e[1]} • ${prescription(e[2],week,i)}</small><small>${e[3]}</small><a class="video-link" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e[0]+' техника выполнения для начинающих')}" target="_blank" rel="noopener">▶ ПОСМОТРЕТЬ ТЕХНИКУ</a><label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px"><input type="checkbox" class="exercise-check"> Выполнено</label></div></div>`).join('');show('sessionPage')}
+function finishSession(){if(!activeSession)return;const checks=[...document.querySelectorAll('.exercise-check')];if(checks.some(x=>!x.checked)){alert('Отметь выполненные упражнения. Если не успел выполнить всё, можешь вернуться к плану и завершить позже.');return}if(!data.done.includes(activeSession.key))data.done.push(activeSession.key);save();stopTimer();activeSession=null;render();show('plan')}
+function closeSession(){stopTimer();activeSession=null;show('plan')}
+function startTimer(){if(timerHandle)return;if(timerLeft<=0){timerLeft=60;updateTimer()}timerHandle=setInterval(()=>{timerLeft--;updateTimer();if(timerLeft<=0){stopTimer();if('vibrate'in navigator)navigator.vibrate(200);}},1000)}
+function stopTimer(){if(timerHandle){clearInterval(timerHandle);timerHandle=null}}
+function resetTimer(){stopTimer();timerLeft=60;updateTimer()}
+function skipTimer(){stopTimer();timerLeft=0;updateTimer()}
+function updateTimer(){$('timerDisplay').textContent=`${String(Math.floor(timerLeft/60)).padStart(2,'0')}:${String(timerLeft%60).padStart(2,'0')}`}
+function toggleDone(key){if(data.done.includes(key))data.done=data.done.filter(x=>x!==key);else data.done.push(key);save();render()}
+function resetPlan(){data=null;localStorage.removeItem('ironplan');if(currentUser)persistCloud().catch(e=>showAuthError(e.message));$('setup').classList.remove('hidden');$('plan').classList.add('hidden');show('setup')}
+function show(id){['setup','plan','statsPage','sessionPage','profilePage'].forEach(x=>$(x).classList.toggle('hidden',x!==id));['tabPlan','tabStats','tabSetup','tabProfile'].forEach(x=>$(x).classList.remove('active'));const tab=id==='statsPage'?'Stats':id==='setup'?'Setup':id==='profilePage'?'Profile':'Plan';$('tab'+tab).classList.add('active');if(id==='statsPage'&&data)renderStats();if(id==='profilePage')renderProfile()}
+function renderStats(){let n=data?.done.length||0,total=data?data.freq*4:0;$('totalDone').textContent=n;$('streak').textContent=data?data.freq:0;$('completion').textContent=total?Math.round(n/total*100)+'%':'0%'}
+function saveProfile(){profile.name=$('profileName').value.trim().slice(0,30);localStorage.setItem('ironplan_profile',JSON.stringify(profile));renderProfile();if(currentUser)persistCloud().then(()=>alert('Профиль сохранён и синхронизирован.')).catch(e=>showAuthError(e.message));else alert('Профиль сохранён на этом устройстве. Войди в аккаунт для облачной синхронизации.') }
+function renderProfile(){ $('profileName').value=profile.name||'';$('profileHeading').textContent=profile.name||'Мой профиль';$('profileGoal').textContent=data?goalLabels[data.goal]:'—';$('profileLevel').textContent=data?levelLabels[data.level]:'—';$('profileFreq').textContent=data?data.freq:'—';const n=data?.done.length||0,total=data?data.freq*4:0;$('profileDone').textContent=n;$('profilePercent').textContent=total?Math.round(n/total*100)+'%':'0%';$('profileSince').textContent=data?new Date(data.created).toLocaleDateString('ru-RU'):'—'}
+if(data){$('setup').classList.add('hidden');render()}else show('setup');
+initAuth().catch(e=>showAuthError(e.message||'Не удалось проверить аккаунт'));
+</script></body></html>
