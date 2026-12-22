@@ -14,7 +14,7 @@ NEON использует две нативные схемы доставки:
 3. Включи Firebase Cloud Messaging API (HTTP v1).
 4. Скачай файл `google-services.json`.
 5. В GitHub открой Settings → Secrets and variables → Actions → New repository secret.
-6. Название секрета: `GOOGLE_SERVICES_JSON_BASE64`. Значение — содержимое файла, закодированное в Base64. На компьютере: `base64 -w 0 google-services.json`. Сам файл в репозиторий не загружать.
+6. Название секрета: `GOOGLE_SERVICES_JSON`. Значение — полное содержимое файла `google-services.json` (можно скопировать и вставить с телефона). Сам файл в репозиторий не загружать.
 7. В Google Cloud создай service account с правом отправки Firebase Cloud Messaging и скачай JSON-ключ.
 8. В Supabase открой Project Settings → Edge Functions → Secrets и добавь секрет:
    - Name: `FCM_SERVICE_ACCOUNT_JSON`
