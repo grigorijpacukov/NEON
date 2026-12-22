@@ -6,6 +6,7 @@ const ADMIN_USER_ID = "02d25657-e83a-4064-8a08-a11bc214f732";
 const $ = s => document.querySelector(s);
 let user=null, profile=null, peer=null, currentScreen='home', poller=null, realtimeChannel=null, realtimeReady=false, presenceChannel=null, presenceReady=false, presenceState={}, heartbeat=null, typingTimer=null, typingStopTimer=null, contacts=[], savedContactIds=new Set(), language=localStorage.getItem('neon-language')==='en'?'en':'ru';
 let notificationEnabled=localStorage.getItem('neon-notifications')==='on';
+let vapidPublicKey=null;
 let replyTarget=null;
 let passwordRecoveryPending=new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'||new URLSearchParams(location.search).get('type')==='recovery';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -47,14 +48,13 @@ async function enableNotifications(){
     alert('На iPhone сначала добавь NEON на экран «Домой» через Safari: Поделиться → На экран Домой. Затем открой NEON с иконки и включи уведомления.');
     return;
   }
+  if(!vapidPublicKey){alert('NEON ещё подключает сервер уведомлений. Перезагрузи приложение и повтори попытку.');return;}
   const permission=await Notification.requestPermission();
   if(permission!=='granted'){notificationEnabled=false;localStorage.setItem('neon-notifications','off');alert('Разрешение на уведомления не выдано.');return;}
   try{
-    const {data:config,error:configError}=await db.functions.invoke('push-register',{body:{action:'config'}});
-    if(configError||!config?.publicKey)throw configError||new Error('Push config unavailable');
     const registration=await navigator.serviceWorker.ready;
     let subscription=await registration.pushManager.getSubscription();
-    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(config.publicKey)});
+    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(vapidPublicKey)});
     const {error}=await db.functions.invoke('push-register',{body:{subscription:subscription.toJSON()}});
     if(error)throw error;
     notificationEnabled=true;
@@ -207,7 +207,7 @@ async function checkNeonUpdate(){
   }catch(error){console.debug('NEON update check failed:',error);}
 }
 
-async function enter(u){user=u;checkNeonUpdate();$('#adminLink').classList.toggle('hidden',u.id!==ADMIN_USER_ID);try{profile=await getProfile(u);}catch(e){msg('Вход выполнен, но профиль не загрузился: '+e.message);return;}$('#profileName').textContent=profile.display_name||'NEON';$('#profileNeonId').textContent=profile.neon_id||'';$('#profileEmail').textContent=u.email||'';const {data:phoneData}=await db.rpc('neon_get_my_phone');$('#phoneNumber').value=phoneData?.[0]?.phone_e164||'';$('#phoneDiscoverable').checked=phoneData?.[0]?.discoverable??true;$('#profileStatus').textContent=profile.status_text||'';$('#editName').value=profile.display_name||'';$('#editStatus').value=profile.status_text||'';paintAvatar($('#profileAvatar'),profile);$('#auth').classList.add('hidden');$('#mainApp').classList.remove('hidden');applyLanguage();screen('home');await loadChats();await loadStories();await loadSavedContacts();startRealtime();startPresence();$('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');}
+async function enter(u){user=u;checkNeonUpdate();$('#adminLink').classList.toggle('hidden',u.id!==ADMIN_USER_ID);try{profile=await getProfile(u);}catch(e){msg('Вход выполнен, но профиль не загрузился: '+e.message);return;}try{const {data:pushConfig,error:pushConfigError}=await db.functions.invoke('push-register',{body:{action:'config'}});vapidPublicKey=!pushConfigError?pushConfig?.publicKey||null:null;}catch(e){vapidPublicKey=null;console.debug('Push config unavailable',e);}$('#profileName').textContent=profile.display_name||'NEON';$('#profileNeonId').textContent=profile.neon_id||'';$('#profileEmail').textContent=u.email||'';const {data:phoneData}=await db.rpc('neon_get_my_phone');$('#phoneNumber').value=phoneData?.[0]?.phone_e164||'';$('#phoneDiscoverable').checked=phoneData?.[0]?.discoverable??true;$('#profileStatus').textContent=profile.status_text||'';$('#editName').value=profile.display_name||'';$('#editStatus').value=profile.status_text||'';paintAvatar($('#profileAvatar'),profile);$('#auth').classList.add('hidden');$('#mainApp').classList.remove('hidden');applyLanguage();screen('home');await loadChats();await loadStories();await loadSavedContacts();startRealtime();startPresence();$('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');}
 function startPolling(){if(poller)return;poller=setInterval(()=>{if(peer)loadMessages();else if(user){loadChats();loadStories();}},5000);}
 async function stopRealtime(){realtimeReady=false;if(realtimeChannel){const channel=realtimeChannel;realtimeChannel=null;try{await db.removeChannel(channel);}catch(e){console.warn('Realtime cleanup:',e);}}}
 function startRealtime(){if(!user)return;stopRealtime().finally(()=>{if(!user)return;realtimeChannel=db.channel('neon-messages-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'sender_id=eq.'+user.id},payload=>onMessageChange(payload)).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'recipient_id=eq.'+user.id},payload=>onMessageChange(payload)).on('postgres_changes',{event:'*',schema:'public',table:'message_reactions'},()=>{if(peer)loadMessages();}).on('postgres_changes',{event:'*',schema:'public',table:'message_pins'},()=>{if(peer)loadMessages();}).on('postgres_changes',{event:'*',schema:'public',table:'stories'},()=>loadStories()).subscribe(status=>{if(status==='SUBSCRIBED'){realtimeReady=true;if(poller){clearInterval(poller);poller=null;}}else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){realtimeReady=false;startPolling();}});setTimeout(()=>{if(!realtimeReady)startPolling();},7000);});}
