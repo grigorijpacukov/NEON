@@ -126,8 +126,10 @@ function normalizePhoneNumber(value){
  return /^\\+[1-9][0-9]{7,14}$/.test(digits)?digits:null;
 }
 function invitePhoneContact(name,phone){
- const body=encodeURIComponent('Привет! Давай общаться в NEON Messenger. Присоединяйся: https://grigorijpacukov.github.io/NEON/');
- if(navigator.share){navigator.share({title:'NEON Messenger',text:'Привет! Давай общаться в NEON Messenger.',url:'https://grigorijpacukov.github.io/NEON/'}).catch(()=>{});}
+ const message='Привет! Давай общаться в NEON Messenger. Присоединяйся: https://grigorijpacukov.github.io/NEON/';
+ if(window.NeonAndroid&&typeof window.NeonAndroid.inviteContact==='function'){window.NeonAndroid.inviteContact(phone,message);return;}
+ const body=encodeURIComponent(message);
+ if(navigator.share){navigator.share({title:'NEON Messenger',text:message,url:'https://grigorijpacukov.github.io/NEON/'}).catch(()=>{});}
  else{location.href='sms:'+encodeURIComponent(phone)+'?body='+body;}
 }
 async function scanPhoneContacts(raw){
