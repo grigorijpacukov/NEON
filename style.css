@@ -33,3 +33,23 @@ body[data-app-theme="light"] .chat-tools button,body[data-app-theme="light"] .me
 body[data-app-theme="light"] .reply-bar{background:#edf3fa;color:#344054}
 body[data-app-theme="light"] .reply-quote{background:#f5f8fc;color:#344054}
 body[data-app-theme="light"] .poll-option{background:#f4f8fc;color:#182230}
+
+/* NEON first-visit welcome */
+.welcome-screen{position:fixed;inset:0;z-index:20;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:32px 26px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 35%,#172b4b 0%,#0b1120 42%,#060911 100%);text-align:center}
+.welcome-content{position:relative;z-index:2;width:min(100%,420px);animation:welcomeRise .85s cubic-bezier(.2,.8,.2,1) both}
+.welcome-brand{display:flex;align-items:center;justify-content:center;gap:12px;font-size:34px;font-weight:950;letter-spacing:9px;color:#f5fbff;text-shadow:0 0 24px #31e7ff66;margin-bottom:54px}
+.welcome-brand .orb{width:15px;height:15px;box-shadow:0 0 12px #31e7ff,0 0 30px #31e7ff}
+.welcome-screen .eyebrow{font-size:10px;letter-spacing:3px;margin:0 0 18px}
+.welcome-screen h1{font-size:clamp(34px,9vw,48px);line-height:1.12;letter-spacing:-1.8px;margin:0;color:#f5f8ff;font-weight:850}
+.welcome-screen h1 span{color:#49eaff;text-shadow:0 0 12px #31e7ff88,0 0 34px #31e7ff55}
+.welcome-copy{font-size:16px;line-height:1.5;color:#b8c6dc;margin:20px auto 34px;max-width:290px}
+.welcome-cta{width:100%;max-width:300px;padding:17px 22px;border-radius:16px;background:linear-gradient(110deg,#16c5df,#8264f4);color:#06121a;font-size:14px;font-weight:900;letter-spacing:1.3px;box-shadow:0 8px 34px #31dfff35;transition:transform .2s,filter .2s}
+.welcome-cta:active{transform:scale(.97);filter:brightness(1.12)}
+.welcome-cta span{font-size:19px;margin-left:10px}
+.welcome-footnote{font-size:11px;letter-spacing:1.2px;color:#7889a5;margin-top:27px}
+.welcome-version{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));font-size:9px;letter-spacing:3px;color:#53617a}
+.welcome-glow{position:absolute;width:260px;height:260px;border-radius:50%;filter:blur(75px);opacity:.2;pointer-events:none}
+.welcome-glow-one{background:#18d9f4;top:-130px;left:-100px}
+.welcome-glow-two{background:#8255ff;right:-130px;bottom:-130px}
+@keyframes welcomeRise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.welcome-content{animation:none}}
