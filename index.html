@@ -37,4 +37,51 @@
 <nav class="tabs"><button class="tab active" data-tab="home">▤<small data-i18n="chats">Чаты</small></button><button class="tab" data-tab="contacts">◎<small data-i18n="contacts">Контакты</small></button><button class="tab" data-tab="profile">◉<small data-i18n="profile">Профиль</small></button></nav>
 </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261222-push2"></script></body></html>
+<script>
+(function () {
+  var started = false;
+  var watchdog;
+  function showBootError(message) {
+    var box = document.getElementById('neonBootError');
+    if (!box) {
+      box = document.createElement('section');
+      box.id = 'neonBootError';
+      box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#080b14;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px;text-align:center;font:16px/1.5 system-ui,sans-serif';
+      box.innerHTML = '<div style="font-size:38px;font-weight:800;letter-spacing:5px;color:#b66cff">NEON</div><h2 style="margin:18px 0 8px">Не удалось запустить приложение</h2><p id="neonBootErrorText" style="max-width:440px;color:#c5c3d2"></p><button onclick="location.reload()" style="margin-top:20px;padding:13px 22px;border:0;border-radius:12px;background:#a855f7;color:white;font-weight:700">Обновить страницу</button>';
+      document.body.appendChild(box);
+    }
+    document.getElementById('neonBootErrorText').textContent = message;
+  }
+  function loadApp() {
+    var app = document.createElement('script');
+    app.src = './app.js?v=20261222-bootfix1';
+    app.onerror = function () { showBootError('Не загрузился файл приложения app.js. Проверь подключение и попробуй обновить страницу.'); };
+    app.onload = function () {
+      window.setTimeout(function () {
+        var auth = document.getElementById('auth');
+        var main = document.getElementById('mainApp');
+        var ready = (auth && !auth.classList.contains('hidden')) || (main && !main.classList.contains('hidden'));
+        if (!ready) showBootError('Код приложения загрузился, но интерфейс не открылся. Обнови страницу. Если ошибка повторится, пришли этот экран разработчику.');
+      }, 9000);
+    };
+    document.body.appendChild(app);
+  }
+  function loadSupabase(url, fallback) {
+    var script = document.createElement('script');
+    script.src = url;
+    script.onload = loadApp;
+    script.onerror = function () {
+      if (fallback) loadSupabase('https://unpkg.com/@supabase/supabase-js@2', false);
+      else showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет или открой сайт позже.');
+    };
+    document.head.appendChild(script);
+  }
+  loadSupabase('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', true);
+  watchdog = window.setTimeout(function () {
+    var auth = document.getElementById('auth');
+    var main = document.getElementById('mainApp');
+    var ready = (auth && !auth.classList.contains('hidden')) || (main && !main.classList.contains('hidden'));
+    if (!ready) showBootError('Приложение слишком долго запускается. Проверь соединение и обнови страницу.');
+  }, 18000);
+})();
+</script></body></html>
