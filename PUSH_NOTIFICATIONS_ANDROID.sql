@@ -39,7 +39,10 @@ begin
 
   return new;
 end;
-$$;
+$;
+
+-- Trigger functions are not callable through the public Data API.
+revoke execute on function public.neon_dispatch_android_message_push() from public, anon, authenticated;
 
 drop trigger if exists neon_push_on_direct_message_android on public.messages;
 create trigger neon_push_on_direct_message_android
