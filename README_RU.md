@@ -13,7 +13,7 @@ NEON — веб-мессенджер на HTML/CSS/JavaScript с Supabase и у�
 ## Push-уведомления
 - Web Push: Edge Functions регистрации/отправки и триггер личных сообщений активны; VAPID-ключи хранятся в Supabase Vault.
 - Android: FCM-клиент, регистрация токена, серверная функция отправки и триггер личных сообщений подготовлены.
-- Для включения Android-отправки добавь `FCM_SERVICE_ACCOUNT_JSON` в Supabase Edge Function Secrets и `GOOGLE_SERVICES_JSON_BASE64` в GitHub Actions Secrets, затем собери APK.
+- Для включения Android-отправки добавь `FCM_SERVICE_ACCOUNT_JSON` в Supabase Edge Function Secrets и `GOOGLE_SERVICES_JSON` в GitHub Actions Secrets, затем собери APK.
 - Реальную доставку на физических iPhone и Android необходимо подтвердить тестами из `PUSH_NOTIFICATIONS_SETUP_RU.md`.
 - Push содержит только нейтральный текст уведомления, а не содержимое переписки.
 
