@@ -21,11 +21,17 @@ function applyAppTheme(){
 
 function applyLanguage(){document.documentElement.lang=language;document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));$('#langBtn').textContent=language==='ru'?'EN':'RU';if(peer&&$('#toggleContact'))$('#toggleContact').textContent=savedContactIds.has(peer.id)?t('removeContact'):t('addContact');}
 function paintAvatar(el,person){if(person?.avatar_url){el.innerHTML=`<img src="${esc(person.avatar_url)}" alt="" class="avatar-image">`; }else{el.textContent=(person?.display_name||'N').trim().charAt(0).toUpperCase()||'N';}}
-function notifyUser(title,body,tag='neon-message'){
+async function notifyUser(title,body,tag='neon-message'){
   if(!notificationEnabled||!('Notification'in window)||Notification.permission!=='granted')return;
-  try{const n=new Notification(title,{body,tag});n.onclick=()=>{window.focus();n.close();};}catch(e){console.debug('Notification unavailable',e);}
+  try{
+    if('serviceWorker'in navigator){
+      const registration=await navigator.serviceWorker.ready;
+      await registration.showNotification(title,{body,tag,icon:'./icons/neon.svg',badge:'./icons/neon.svg'});
+      return;
+    }
+    const n=new Notification(title,{body,tag});n.onclick=()=>{window.focus();n.close();};
+  }catch(e){console.debug('Notification unavailable',e);}
 }
-const VAPID_PUBLIC_KEY='BCllHiS786kJNtF41ESOZIGHrXmlAfYIIQZ8f5TNMnBFUO3RJHCuFSArwkzQSSdZ3_K6gO7cZhuRoFlvUMO0o';
 function urlBase64ToUint8Array(base64String){const padding='='.repeat((4-base64String.length%4)%4);const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
 async function enableNotifications(){
   if(!user){alert('Сначала войди в NEON.');return;}
@@ -37,12 +43,18 @@ async function enableNotifications(){
     alert('Для Android APK требуется обновление приложения. В браузере Web Push настраивается отдельно.');
     return;
   }
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!('standalone'in navigator&&navigator.standalone)&&!window.matchMedia('(display-mode: standalone)').matches){
+    alert('На iPhone сначала добавь NEON на экран «Домой» через Safari: Поделиться → На экран Домой. Затем открой NEON с иконки и включи уведомления.');
+    return;
+  }
   const permission=await Notification.requestPermission();
   if(permission!=='granted'){notificationEnabled=false;localStorage.setItem('neon-notifications','off');alert('Разрешение на уведомления не выдано.');return;}
   try{
+    const {data:config,error:configError}=await db.functions.invoke('push-register',{body:{action:'config'}});
+    if(configError||!config?.publicKey)throw configError||new Error('Push config unavailable');
     const registration=await navigator.serviceWorker.ready;
     let subscription=await registration.pushManager.getSubscription();
-    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(config.publicKey)});
     const {error}=await db.functions.invoke('push-register',{body:{subscription:subscription.toJSON()}});
     if(error)throw error;
     notificationEnabled=true;
