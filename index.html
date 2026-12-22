@@ -41,6 +41,7 @@
 (function () {
   var started = false;
   var watchdog;
+  var readyTimer;
   function showBootError(message) {
     var box = document.getElementById('neonBootError');
     if (!box) {
@@ -54,34 +55,48 @@
   }
   function loadApp() {
     var app = document.createElement('script');
-    app.src = './app.js?v=20261222-bootfix2';
+    app.src = './app.js?v=20261222-bootfix3';
     app.onerror = function () { showBootError('Не загрузился файл приложения app.js. Проверь подключение и попробуй обновить страницу.'); };
     app.onload = function () {
-      window.setTimeout(function () {
+      readyTimer = window.setTimeout(function () {
         var auth = document.getElementById('auth');
         var main = document.getElementById('mainApp');
-        var ready = (auth && !auth.classList.contains('hidden')) || (main && !main.classList.contains('hidden'));
-        if (!ready) showBootError('Код приложения загрузился, но интерфейс не открылся. Обнови страницу. Если ошибка повторится, пришли этот экран разработчику.');
-      }, 9000);
+        var ready = window.__neonReady || (auth && !auth.classList.contains('hidden')) || (main && !main.classList.contains('hidden'));
+        if (!ready) showBootError('NEON не завершил запуск. Проверь интернет и повтори попытку.');
+      }, 30000);
     };
     document.body.appendChild(app);
   }
   function loadSupabase(url, fallback) {
     var script = document.createElement('script');
+    var settled = false;
+    var timeout = window.setTimeout(function () { finish(false); }, 10000);
+    function finish(ok) {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      if (ok && window.supabase && window.supabase.createClient) { loadApp(); return; }
+      if (fallback) { loadSupabase('https://unpkg.com/@supabase/supabase-js@2', false); return; }
+      showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет и попробуй открыть NEON ещё раз.');
+    }
     script.src = url;
-    script.onload = loadApp;
-    script.onerror = function () {
-      if (fallback) loadSupabase('https://unpkg.com/@supabase/supabase-js@2', false);
-      else showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет или открой сайт позже.');
-    };
+    script.onload = function () { finish(true); };
+    script.onerror = function () { finish(false); };
     document.head.appendChild(script);
   }
+  window.addEventListener('error', function (event) {
+    if (event && event.message) showBootError('Ошибка запуска: ' + event.message);
+  });
+  window.addEventListener('unhandledrejection', function (event) {
+    var reason = event && event.reason;
+    showBootError('Ошибка подключения: ' + (reason && reason.message ? reason.message : 'не удалось выполнить запрос'));
+  });
   loadSupabase('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', true);
   watchdog = window.setTimeout(function () {
     var auth = document.getElementById('auth');
     var main = document.getElementById('mainApp');
     var ready = (auth && !auth.classList.contains('hidden')) || (main && !main.classList.contains('hidden'));
     if (!ready) showBootError('Приложение слишком долго запускается. Проверь соединение и обнови страницу.');
-  }, 18000);
+  }, 45000);
 })();
 </script></body></html>
