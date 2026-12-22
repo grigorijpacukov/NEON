@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>NEON · E2EE Lab</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,sans-serif;background:#090b10;color:#f4f6fb}
+*{box-sizing:border-box}body{margin:0;padding:24px;max-width:760px;margin-inline:auto}
+.card{background:#121722;border:1px solid #293247;border-radius:18px;padding:20px;margin:16px 0}
+h1{font-size:26px;margin:0 0 8px}.muted{color:#9aa7bc;line-height:1.5}
+label{display:block;margin:14px 0 6px;color:#cbd5e1;font-size:14px}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #344057;background:#0b1019;color:#fff;font-size:16px}
+button{border:0;border-radius:11px;background:#a4ff3f;color:#10150a;font-weight:700;padding:13px 18px;font-size:15px;margin-top:16px;width:100%}
+button:disabled{opacity:.5}.status{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1019;padding:14px;border-radius:10px;min-height:80px;color:#cde7a7}
+.warning{border-left:3px solid #ffbd4a;padding-left:12px;color:#ffdca0}
+small{color:#8290a5}
+</style>
+</head>
+<body>
+<h1>NEON <span style="color:#a4ff3f">E2EE Lab</span></h1>
+<p class="muted">Изолированная проверка Matrix Rust Crypto WASM в браузере. Это НЕ часть рабочего мессенджера и НЕ шифрует реальные сообщения.</p>
+<div class="card">
+ <p class="warning">Используй только тестовый пароль и тестовый идентификатор. Не вводи пароль NEON, почты или Supabase. Ключевое хранилище создаётся локально в IndexedDB этого браузера.</p>
+ <label for="alias">Тестовый пользователь (латиница)</label>
+ <input id="alias" value="tester" maxlength="24" autocomplete="off">
+ <label for="device">Устройство (например DEVICE_A или DEVICE_B)</label>
+ <input id="device" value="DEVICE_A" maxlength="24" autocomplete="off">
+ <label for="pass">Тестовая парольная фраза хранилища</label>
+ <input id="pass" type="password" minlength="12" autocomplete="new-password" placeholder="Не менее 12 символов">
+ <button id="run">Проверить WASM и IndexedDB</button>
+</div>
+<div class="card"><strong>Результат проверки</strong><p id="status" class="status">Ожидание запуска…</p><small>Проверка создаёт криптографическое устройство и повторно открывает его хранилище. Она не обменивается ключами с другим устройством.</small></div>
+<script type="module">
+const $=id=>document.getElementById(id);
+const status=$('status'), button=$('run');
+function log(s){status.textContent=s}
+button.addEventListener('click',async()=>{
+ button.disabled=true;log('Загружаю криптографическое ядро…');
+ let machine;
+ try{
+  if(!window.isSecureContext)throw new Error('Нужен HTTPS или localhost.');
+  if(!('indexedDB' in window))throw new Error('IndexedDB недоступен в этом браузере.');
+  const alias=$('alias').value.trim().toLowerCase();
+  const device=$('device').value.trim().toUpperCase();
+  const pass=$('pass').value;
+  if(!/^[a-z0-9_-]{2,24}$/.test(alias))throw new Error('Пользователь: 2–24 символа a-z, 0-9, _ или -.');
+  if(!/^[A-Z0-9_-]{2,24}$/.test(device))throw new Error('Устройство: 2–24 символа A-Z, 0-9, _ или -.');
+  if(pass.length<12)throw new Error('Тестовая парольная фраза должна быть не короче 12 символов.');
+  const {initAsync,OlmMachine,UserId,DeviceId}=await import('https://esm.sh/@matrix-org/matrix-sdk-crypto-wasm@19.3.1');
+  await initAsync();
+  log('WASM загружен. Создаю тестовое устройство…');
+  const userId=new UserId('@'+alias+':neon.invalid');
+  const deviceId=new DeviceId(device);
+  const storeName='neon-e2ee-lab-'+alias+'-'+device.toLowerCase();
+  machine=await OlmMachine.initialize(userId,deviceId,storeName,pass);
+  const createdAt=machine.deviceCreationTimeMs;
+  const keys=machine.identityKeys;
+  const publicKeys={
+   curve25519:keys.curve25519.toBase64(),
+   ed25519:keys.ed25519.toBase64()
+  };
+  machine.close();machine=undefined;
+  log('Проверяю повторное открытие локального хранилища…');
+  const reopened=await OlmMachine.initialize(userId,deviceId,storeName,pass);
+  const persisted=reopened.deviceCreationTimeMs===createdAt;
+  const reopenedKeys=reopened.identityKeys;
+  const sameKeys=publicKeys.curve25519===reopenedKeys.curve25519.toBase64()&&publicKeys.ed25519===reopenedKeys.ed25519.toBase64();
+  reopened.close();
+  if(!persisted||!sameKeys)throw new Error('Проверка сохранности устройства не пройдена.');
+  log('УСПЕХ: WASM инициализирован.\nIndexedDB-хранилище открывается повторно.\nПубличные ключи устройства сохранились.\nПользователь: '+alias+' (тестовый Matrix ID)\nУстройство: '+device+'\nОтпечаток Ed25519: '+publicKeys.ed25519.slice(0,16)+'…\n\nЭто только локальный тест движка. Обмен ключами, доставка событий и E2EE в чатах ещё не реализованы.');
+ }catch(e){try{machine?.close()}catch{}log('ОШИБКА: '+(e?.message||String(e))+'\n\nЕсли ошибка связана с загрузкой WASM, проверь блокировщик контента или доступ к esm.sh.');}
+ finally{button.disabled=false;}
+});
+</script>
+</body></html>
