@@ -154,11 +154,39 @@ async function scanPhoneContacts(raw){
 }
 window.onNeonContacts=payload=>{try{scanPhoneContacts(JSON.parse(payload));}catch(e){$('#phoneContactsStatus').textContent='Не удалось прочитать контакты.';}};
 window.onNeonContactsDenied=()=>{$('#phoneContactsStatus').textContent='Доступ запрещён. Разреши доступ к контактам в настройках Android.';};
+function parseVCardContacts(text){
+ const unfolded=String(text||'').replace(/\\r?\\n[ \\t]/g,'');
+ const cards=unfolded.split(/BEGIN:VCARD/i).slice(1);
+ const out=[];
+ const decode=value=>String(value||'').replace(/\\\\n/gi,' ').replace(/\\\\,/g,',').replace(/\\\\;/g,';').replace(/\\\\\\\\/g,'\\\\').trim();
+ for(const card of cards){
+  const block=card.split(/END:VCARD/i)[0]||'';
+  const lines=block.split(/\\r?\\n/);
+  let name='';
+  const phones=[];
+  for(const line of lines){
+   const idx=line.indexOf(':');if(idx<0)continue;
+   const key=line.slice(0,idx).split(';')[0].toUpperCase(),value=decode(line.slice(idx+1));
+   if(key==='FN')name=value;
+   else if(key==='N'&&!name)name=value.split(';').filter(Boolean).reverse().join(' ');
+   else if(key==='TEL'&&value)phones.push(value);
+  }
+  for(const phone of phones)out.push({name:name||'Контакт',phone});
+ }
+ return out;
+}
+$('#phoneContactsFile').onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{const text=await file.text();const parsed=parseVCardContacts(text);if(!parsed.length){$('#phoneContactsStatus').textContent='В файле не найдены номера телефонов. Выбери файл контактов .vcf.';return;}await scanPhoneContacts(parsed);}
+ catch(error){$('#phoneContactsStatus').textContent='Не удалось прочитать файл контактов .vcf.';}
+ finally{e.target.value='';}
+};
 $('#phoneContactsBtn').onclick=()=>{
- $('#phoneContactsStatus').textContent='Запрашиваем разрешение…';
+ $('#phoneContactsStatus').textContent='Запрашиваем доступ к контактам…';
  if(window.NeonAndroid&&typeof window.NeonAndroid.requestContacts==='function'){window.NeonAndroid.requestContacts();return;}
  if(navigator.contacts?.select){navigator.contacts.select(['name','tel'],{multiple:true}).then(scanPhoneContacts).catch(()=>{$('#phoneContactsStatus').textContent='Не удалось получить доступ к контактам.';});return;}
- $('#phoneContactsStatus').textContent='Импорт телефонной книги доступен в Android-приложении NEON. В этом браузере функция контактов не поддерживается.';
+ $('#phoneContactsStatus').textContent='На iPhone выбери экспортированный файл контактов .vcf. NEON прочитает его на устройстве и проверит номера.';
+ $('#phoneContactsFile').click();
 };
 
 function renderPeopleResults(people){
