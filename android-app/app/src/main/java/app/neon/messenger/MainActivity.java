@@ -99,6 +99,10 @@ public class MainActivity extends Activity {
             MainActivity.this.requestPushPermission();
         }
 
+        @JavascriptInterface public void refreshPushToken() {
+            sendFcmTokenToWeb();
+        }
+
         @JavascriptInterface public void requestContacts() {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
