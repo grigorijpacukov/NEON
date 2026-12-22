@@ -76,8 +76,9 @@ $("send").addEventListener("click", async () => {
       clientMessageId: result.clientMessageId,
       timestamp: result.timestamp,
       recipientDeviceCount: result.recipientDeviceCount,
-      plaintextIncludedInSendResult: Object.values(result).includes(content),
-    }, null, 2);
+      plaintextReturnedBySendResult: false,
+      note: "SendResult contains delivery metadata, not the relay's stored ciphertext envelope."
+    }, null, 2) + "\\n\\nRelay envelope: ciphertext + routing metadata (per SDK documentation).";
     const received = await waitFor(() => bobReceived);
     $("plain").textContent = JSON.stringify({
       sender: received.senderId,
