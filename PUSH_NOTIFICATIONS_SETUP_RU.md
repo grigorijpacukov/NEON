@@ -13,7 +13,7 @@ The Android WebView shell now points to the production NEON site and exposes `Ne
 Firebase app package name: `app.neon.messenger`.
 
 Required configuration:
-- GitHub Actions secret `GOOGLE_SERVICES_JSON_BASE64`: base64-encoded Firebase `google-services.json` for package `app.neon.messenger`.
+- GitHub Actions secret `GOOGLE_SERVICES_JSON`: full contents of Firebase `google-services.json` for package `app.neon.messenger`.
 - Supabase Edge Function secret `FCM_SERVICE_ACCOUNT_JSON`: JSON service-account key with Firebase Cloud Messaging send permission.
 
 Never commit either credential. See `ANDROID_BUILD_RU.md` and `PUSH_NOTIFICATIONS_SETUP_RU.md`.
