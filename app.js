@@ -155,13 +155,13 @@ async function scanPhoneContacts(raw){
 window.onNeonContacts=payload=>{try{scanPhoneContacts(JSON.parse(payload));}catch(e){$('#phoneContactsStatus').textContent='Не удалось прочитать контакты.';}};
 window.onNeonContactsDenied=()=>{$('#phoneContactsStatus').textContent='Доступ запрещён. Разреши доступ к контактам в настройках Android.';};
 function parseVCardContacts(text){
- const unfolded=String(text||'').replace(/\\r?\\n[ \\t]/g,'');
+ const unfolded=String(text||'').replace(/\r?\n[ \t]/g,'');
  const cards=unfolded.split(/BEGIN:VCARD/i).slice(1);
  const out=[];
- const decode=value=>String(value||'').replace(/\\\\n/gi,' ').replace(/\\\\,/g,',').replace(/\\\\;/g,';').replace(/\\\\\\\\/g,'\\\\').trim();
+ const decode=value=>String(value||'').replace(/\\n/gi,' ').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\').trim();
  for(const card of cards){
   const block=card.split(/END:VCARD/i)[0]||'';
-  const lines=block.split(/\\r?\\n/);
+  const lines=block.split(/\r?\n/);
   let name='';
   const phones=[];
   for(const line of lines){
