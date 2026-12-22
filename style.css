@@ -92,3 +92,63 @@ body[data-app-theme="light"] .chat-item{border-color:#e8e0ee}
 body[data-app-theme="light"] .chat-meta b{color:#21152d}
 body[data-app-theme="light"] .create-menu-toggle{background:#f4eaff;color:#6b21a8;border-color:#d8b8f5}
 @media(min-width:560px){.app{border-left:1px solid #21192b;border-right:1px solid #21192b}}
+
+
+/* NEON interface polish: denser Telegram-style layout, mobile-safe spacing */
+.app{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#home.screen{padding-top:2px}
+.heading{display:flex;align-items:center;justify-content:space-between}
+.heading h1{font-size:30px;font-weight:800;letter-spacing:-1px}
+.stories-strip{padding:7px 0 15px;gap:13px}
+.story-ring{width:62px;height:62px;padding:2.5px;box-shadow:0 0 0 1px #a855ff22,0 5px 18px #8b35d522}
+.story-add-ring{border:1.5px dashed #a855ff}
+.chat-list{margin-top:7px}
+.chat-item{min-height:82px;padding:12px 4px;gap:13px;border-bottom:1px solid #211a29;transition:background .16s ease}
+.chat-item:active{background:#a855ff12}
+.chat-item .avatar{width:56px;height:56px;border-radius:50%;font-size:17px}
+.chat-meta{padding-right:3px}
+.chat-meta b{font-size:15px;font-weight:750;margin-bottom:5px;letter-spacing:.05px}
+.chat-meta p{font-size:13px;line-height:1.35;color:#a49aaa}
+.time{align-self:flex-start;padding-top:3px;font-size:11px;color:#a98cbb;white-space:nowrap}
+.search{height:48px;border-radius:15px;padding:0 14px;box-shadow:inset 0 1px 0 #ffffff08}
+.create-menu-wrap{display:flex;justify-content:flex-end;margin:9px 0 5px}
+.create-menu-toggle{min-height:40px;padding:9px 15px;font-size:13px}
+.chat-head{position:sticky;top:0;z-index:6;min-height:68px;padding:9px 2px 12px;background:rgba(7,7,12,.94);backdrop-filter:blur(16px);border-bottom:1px solid #2a2033}
+.chat-head .avatar{width:43px;height:43px;border-radius:50%}
+.peer b{font-size:15px}
+.peer small{font-size:11px;color:#b78bd6}
+.messages{height:calc(100dvh - 270px);padding:17px 2px 24px;gap:9px;overscroll-behavior:contain}
+.bubble{max-width:min(84%,430px);padding:10px 13px;border:1px solid #ffffff0b;border-radius:17px 17px 17px 5px;background:#1a1422;box-shadow:0 2px 7px #0002}
+.bubble.mine{border-radius:17px 17px 5px 17px;background:linear-gradient(140deg,#61258d,#8c3cc2)}
+.composer{position:sticky;bottom:calc(82px + env(safe-area-inset-bottom));z-index:4;align-items:center;padding:7px;border-radius:18px;background:rgba(19,15,25,.97);box-shadow:0 8px 25px #0004}
+.composer input{min-width:0;height:42px}
+.composer button{flex:none;width:42px;height:42px;border-radius:14px;background:linear-gradient(140deg,#bd72ff,#812bd0);box-shadow:0 3px 12px #9a42d844}
+.chat-tools{padding:8px 0;gap:8px}
+.chat-tools button{border-radius:12px;min-width:40px}
+.tabs{height:calc(76px + env(safe-area-inset-bottom));padding:10px 18px calc(10px + env(safe-area-inset-bottom));width:min(560px,100%);border-top:1px solid #2a2033}
+.tab{gap:5px;min-width:70px;font-size:21px}
+.tab small{font-weight:600;letter-spacing:.1px}
+.tab.active{color:#c68bff}
+.panel,.profile-card{border-radius:20px;box-shadow:0 12px 35px #0003}
+button,.chat-item{-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid #bd75ff;outline-offset:2px}
+@media(max-width:380px){
+ .app{padding-left:14px;padding-right:14px}
+ .top{margin-left:-14px;margin-right:-14px;padding-left:16px;padding-right:16px}
+ .chat-item{gap:10px;padding:10px 1px}
+ .chat-item .avatar{width:51px;height:51px}
+ .chat-meta b{font-size:14px}
+ .chat-meta p{font-size:12px}
+ .tabs{padding-left:10px;padding-right:10px}
+}
+@media(min-width:700px){
+ .app{max-width:620px}
+ .tabs{width:min(620px,100%)}
+ .messages{height:calc(100dvh - 280px)}
+}
+body[data-app-theme="light"] .chat-head{background:rgba(255,255,255,.94);border-color:#e8e0ee}
+body[data-app-theme="light"] .chat-item{border-color:#eee7f4}
+body[data-app-theme="light"] .chat-meta p{color:#777080}
+body[data-app-theme="light"] .time{color:#8056a0}
+body[data-app-theme="light"] .composer{background:rgba(255,255,255,.97);border-color:#e3d7ee}
+body[data-app-theme="light"] .bubble{background:#f0e9f7;color:#24152f}
