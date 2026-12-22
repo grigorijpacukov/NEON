@@ -1,0 +1,1 @@
+<resources><style name="Theme.NEON" parent="@android:style/Theme.Material.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:colorAccent">#31E7FF</item><item name="android:windowBackground">@drawable/neon_splash</item><item name="android:statusBarColor">#070A12</item><item name="android:navigationBarColor">#070A12</item></style></resources>

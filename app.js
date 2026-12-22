@@ -21,8 +21,12 @@ const VAPID_PUBLIC_KEY='BCllHiS786kJNtF41ESOZIGHrXmlAfYIIQZ8f5TNMnBFUO3RJHCuFSAr
 function urlBase64ToUint8Array(base64String){const padding='='.repeat((4-base64String.length%4)%4);const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
 async function enableNotifications(){
   if(!user){alert('Сначала войди в NEON.');return;}
+  if(window.NeonAndroid && typeof window.NeonAndroid.requestPushPermission==='function'){
+    window.NeonAndroid.requestPushPermission();
+    return;
+  }
   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
-    alert('Этот браузер не поддерживает Web Push. На iPhone открой NEON в Safari, добавь его на экран «Домой» и включи уведомления уже из установленного приложения.');
+    alert('Для Android APK требуется обновление приложения. В браузере Web Push настраивается отдельно.');
     return;
   }
   const permission=await Notification.requestPermission();
@@ -42,6 +46,20 @@ async function enableNotifications(){
     alert('Не удалось подключить push-уведомления. Проверь установку приложения и настройки NEON.');
   }
 }
+window.onNativeFcmToken=async function(token){
+  if(!user||!token)return;
+  try{
+    const {error}=await db.functions.invoke('push-register-android',{body:{token,platform:'android'}});
+    if(error)throw error;
+    notificationEnabled=true;
+    localStorage.setItem('neon-notifications','on');
+    $('#notifyBtn')?.classList.add('enabled');
+    alert('Push-уведомления NEON включены на Android.');
+  }catch(error){
+    console.error('FCM registration failed',error);
+    alert('Не удалось зарегистрировать Android-уведомления. Проверь подключение и повтори попытку.');
+  }
+};
 function handleIncomingMessage(row){if(!row||row.recipient_id!==user?.id)return;if(peer?.id===row.sender_id&&currentScreen==='conversation')return;notifyUser('Новое сообщение NEON','Вам пришло новое сообщение.');}
 function showAuth(which='register'){ $('#auth').classList.remove('hidden');$('#mainApp').classList.add('hidden');$('#registerForm').classList.toggle('hidden',which!=='register');$('#loginForm').classList.toggle('hidden',which!=='login');$('#resetPasswordForm').classList.add('hidden');$('#resendConfirmation').classList.toggle('hidden',which!=='login');$('#showRegister').classList.toggle('active',which==='register');$('#showLogin').classList.toggle('active',which==='login'); }
 function screen(name){currentScreen=name;['home','contacts','contactDetail','conversation','profile'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==name));$('.tabs').classList.toggle('hidden',['conversation','contactDetail'].includes(name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
@@ -98,6 +116,50 @@ async function searchPeople(){
  if(error){$('#contactList').innerHTML=`<p class="empty">Ошибка поиска: ${esc(error.message)}</p>`;return;}
  renderPeopleResults(data||[]);
 }
+
+function normalizePhoneNumber(value){
+ let digits=String(value||'').replace(/[^0-9+]/g,'');
+ if(digits.startsWith('00'))digits='+'+digits.slice(2);
+ if(digits.startsWith('8')&&digits.length===11)digits='+7'+digits.slice(1);
+ else if(digits.length===10&&digits.startsWith('9'))digits='+7'+digits;
+ if(!digits.startsWith('+')&&digits.length>=8)digits='+'+digits;
+ return /^\+[1-9][0-9]{7,14}$/.test(digits)?digits:null;
+}
+function invitePhoneContact(name,phone){
+ const message='Привет! Давай общаться в NEON Messenger. Присоединяйся: https://grigorijpacukov.github.io/NEON/';
+ if(window.NeonAndroid&&typeof window.NeonAndroid.inviteContact==='function'){window.NeonAndroid.inviteContact(phone,message);return;}
+ const body=encodeURIComponent(message);
+ if(navigator.share){navigator.share({title:'NEON Messenger',text:message,url:'https://grigorijpacukov.github.io/NEON/'}).catch(()=>{});}
+ else{location.href='sms:'+encodeURIComponent(phone)+'?body='+body;}
+}
+async function scanPhoneContacts(raw){
+ let list=Array.isArray(raw)?raw:[];const host=$('#phoneContactsList'),status=$('#phoneContactsStatus');
+ const unique=new Map();
+ for(const c of list){const phone=normalizePhoneNumber(c.phone);if(phone&&!unique.has(phone))unique.set(phone,{name:String(c.name||'Контакт').slice(0,80),phone});}
+ const contactsList=[...unique.values()].slice(0,200);
+ if(!contactsList.length){status.textContent='В телефонной книге не найдено номеров в поддерживаемом формате.';host.innerHTML='';return;}
+ status.textContent='Проверяем '+contactsList.length+' номеров. Сами имена и телефонная книга не сохраняются на сервере.';
+ host.innerHTML='<p class="empty">Ищем знакомых в NEON…</p>';
+ const results=new Array(contactsList.length);let next=0;
+ async function worker(){while(next<contactsList.length){const i=next++;const item=contactsList[i];try{const {data,error}=await db.rpc('neon_find_by_phone',{p_phone:item.phone});if(error)throw error;const match=(data||[])[0]||null;results[i]={...item,match};}catch(e){results[i]={...item,match:null,error:e.message};}}}
+ await Promise.all(Array.from({length:Math.min(5,contactsList.length)},worker));
+ host.innerHTML='';
+ let found=0;
+ for(const item of results){const row=document.createElement('div');row.className='chat-item';const name=item.match?.display_name||item.name;const meta=document.createElement('span');meta.className='chat-meta';const b=document.createElement('b');b.textContent=name;const p=document.createElement('p');p.textContent=item.match?(item.match.neon_id||'Уже в NEON'):'Пока не зарегистрирован';meta.append(b,p);const action=document.createElement('button');action.className='phonebook-action';
+ if(item.match){found++;action.textContent=savedContactIds.has(item.match.id)?'В друзьях':'Добавить';action.onclick=async()=>{if(savedContactIds.has(item.match.id))return;const {error}=await db.from('contacts').insert({user_id:user.id,contact_id:item.match.id});if(error&&error.code!=='23505'){alert('Не удалось добавить: '+error.message);return;}savedContactIds.add(item.match.id);action.textContent='В друзьях';};}
+ else{action.textContent='Пригласить';action.onclick=()=>invitePhoneContact(item.name,item.phone);}
+ row.append(meta,action);host.append(row);}
+ status.textContent='Найдено в NEON: '+found+' из '+contactsList.length+'. Номера использовались только для проверки совпадений.';
+}
+window.onNeonContacts=payload=>{try{scanPhoneContacts(JSON.parse(payload));}catch(e){$('#phoneContactsStatus').textContent='Не удалось прочитать контакты.';}};
+window.onNeonContactsDenied=()=>{$('#phoneContactsStatus').textContent='Доступ запрещён. Разреши доступ к контактам в настройках Android.';};
+$('#phoneContactsBtn').onclick=()=>{
+ $('#phoneContactsStatus').textContent='Запрашиваем разрешение…';
+ if(window.NeonAndroid&&typeof window.NeonAndroid.requestContacts==='function'){window.NeonAndroid.requestContacts();return;}
+ if(navigator.contacts?.select){navigator.contacts.select(['name','tel'],{multiple:true}).then(scanPhoneContacts).catch(()=>{$('#phoneContactsStatus').textContent='Не удалось получить доступ к контактам.';});return;}
+ $('#phoneContactsStatus').textContent='Импорт телефонной книги доступен в Android-приложении NEON. В этом браузере функция контактов не поддерживается.';
+};
+
 function renderPeopleResults(people){
  contacts=people;if(!people.length){$('#contactList').innerHTML='<p class="empty">Пользователи не найдены</p>';return;}
  $('#contactList').innerHTML='';

@@ -1,4 +1,4 @@
-name: Build IRONPLAN Android APK
+name: Build NEON Android APK
 on:
   workflow_dispatch:
   push:
@@ -25,12 +25,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build IRONPLAN debug APK
+      - name: Build NEON debug APK
         working-directory: android-app
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: IRONPLAN-Android-APK
+          name: NEON-Android-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
