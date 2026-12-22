@@ -123,7 +123,7 @@ function normalizePhoneNumber(value){
  if(digits.startsWith('8')&&digits.length===11)digits='+7'+digits.slice(1);
  else if(digits.length===10&&digits.startsWith('9'))digits='+7'+digits;
  if(!digits.startsWith('+')&&digits.length>=8)digits='+'+digits;
- return /^\\+[1-9][0-9]{7,14}$/.test(digits)?digits:null;
+ return /^\+[1-9][0-9]{7,14}$/.test(digits)?digits:null;
 }
 function invitePhoneContact(name,phone){
  const message='Привет! Давай общаться в NEON Messenger. Присоединяйся: https://grigorijpacukov.github.io/NEON/';
