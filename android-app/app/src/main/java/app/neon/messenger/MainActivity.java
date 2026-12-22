@@ -30,6 +30,19 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void inviteContact(String phone, String message) {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(phone)));
+                    intent.putExtra("sms_body", message);
+                    startActivity(intent);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Не удалось открыть SMS.", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void requestContacts() {
             runOnUiThread(() -> {
                 if (checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
