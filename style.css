@@ -193,3 +193,41 @@ body[data-app-theme="light"] .bubble{background:#f0e9f7;color:#24152f}
 @media (max-width:699px){
   .app{width:100%;max-width:560px}
 }
+
+
+/* iPhone Safari / iOS PWA refinements */
+html{min-height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{min-height:100svh;min-height:100dvh;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;}
+.app{min-height:100svh;min-height:100dvh;padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));}
+.top{min-height:68px;padding-top:2px;}
+button,a,.chat-item,.tab{-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+input,textarea,select{font-size:16px;}
+.search input,.composer input{font-size:16px;min-height:42px;}
+.tabs{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));height:calc(76px + env(safe-area-inset-bottom,0px));}
+.composer{bottom:calc(76px + env(safe-area-inset-bottom,0px));}
+.messages{min-height:180px;scroll-padding-bottom:24px;-webkit-overflow-scrolling:touch;}
+.story-viewer,.qr-viewer{padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);}
+@supports (-webkit-touch-callout:none){
+  body{min-height:-webkit-fill-available;}
+  .app{min-height:100svh;min-height:100dvh;}
+  .panel input,.profile-form input:not([type=file]),.search input,.composer input{font-size:16px!important;}
+  .composer{margin-bottom:2px;}
+}
+@media(max-width:430px){
+  .app{padding-left:15px;padding-right:15px;}
+  .top{margin-left:-15px;margin-right:-15px;padding-left:17px;padding-right:17px;}
+  .heading{margin-top:19px;margin-bottom:16px;}
+  .heading h1{font-size:28px;}
+  .chat-item{min-height:76px;padding:10px 2px;}
+  .chat-item .avatar{width:52px;height:52px;}
+  .tab{min-width:64px;}
+  .messages{height:calc(100dvh - 258px);}
+}
+@media(max-width:360px){
+  .app{padding-left:12px;padding-right:12px;}
+  .top{margin-left:-12px;margin-right:-12px;padding-left:14px;padding-right:14px;}
+  .chat-item{gap:9px;}
+  .chat-item .avatar{width:48px;height:48px;}
+  .chat-meta p{max-width:52vw;}
+  .tabs{padding-left:7px;padding-right:7px;}
+}
