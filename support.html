@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070a12"><title>NEON · Поддержка</title><link rel="stylesheet" href="./style.css"><style>
+.support-wrap{max-width:560px;margin:0 auto;padding:24px 18px 50px}.support-top{display:flex;justify-content:space-between;align-items:center}.support-top a{color:#31e7ff;text-decoration:none}.support-card{margin-top:22px;background:rgba(16,22,36,.94);border:1px solid #24334b;border-radius:20px;padding:18px}.support-card label{display:block;color:#aab5c8;font-size:13px;margin:13px 0}.support-card input,.support-card select,.support-card textarea{display:block;width:100%;margin-top:7px;padding:13px;border:1px solid #293955;border-radius:12px;background:#0b1220;color:white;font:inherit}.support-card textarea{min-height:130px;resize:vertical}.ticket{padding:14px 0;border-bottom:1px solid #24334b}.ticket small{color:#8792a8}.ticket p{white-space:pre-wrap;overflow-wrap:anywhere}.ticket .reply{padding:10px;background:#142238;border-radius:10px;color:#c9f8ff}.support-status{color:#31e7ff;min-height:20px;font-size:13px}.status-pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#183345;color:#8ceeff;font-size:11px}
+</style></head><body><main class="support-wrap">
+<div class="support-top"><div class="brand"><span class="orb"></span>NEON</div><a href="./index.html">← В мессенджер</a></div>
+<p class="eyebrow">МЫ НА СВЯЗИ</p><h1 style="font-size:32px;margin:0">Служба поддержки</h1><p class="muted">Опиши проблему или предложи улучшение. Обращение увидит только ты и команда NEON.</p>
+<form id="ticketForm" class="support-card"><h2 style="margin:0 0 12px">Новое обращение</h2>
+<label>Тема<select id="category"><option value="problem">Проблема в работе</option><option value="account">Вход и аккаунт</option><option value="security">Безопасность</option><option value="idea">Предложение</option><option value="other">Другое</option></select></label>
+<label>Заголовок<input id="subject" maxlength="100" required placeholder="Кратко опиши вопрос"></label>
+<label>Сообщение<textarea id="message" maxlength="4000" required placeholder="Что произошло? Что ты ожидал увидеть?"></textarea></label>
+<button class="primary" type="submit">Отправить обращение</button><p id="formStatus" class="support-status" role="status"></p></form>
+<section class="support-card"><h2 style="margin:0 0 8px">Мои обращения</h2><div id="tickets"><p class="muted">Загружаем обращения…</p></div></section>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./support.js"></script></body></html>
