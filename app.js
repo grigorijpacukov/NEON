@@ -21,8 +21,12 @@ const VAPID_PUBLIC_KEY='BCllHiS786kJNtF41ESOZIGHrXmlAfYIIQZ8f5TNMnBFUO3RJHCuFSAr
 function urlBase64ToUint8Array(base64String){const padding='='.repeat((4-base64String.length%4)%4);const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
 async function enableNotifications(){
   if(!user){alert('Сначала войди в NEON.');return;}
+  if(window.NeonAndroid && typeof window.NeonAndroid.requestPushPermission==='function'){
+    window.NeonAndroid.requestPushPermission();
+    return;
+  }
   if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
-    alert('Этот браузер не поддерживает Web Push. На iPhone открой NEON в Safari, добавь его на экран «Домой» и включи уведомления уже из установленного приложения.');
+    alert('Для Android APK требуется обновление приложения. В браузере Web Push настраивается отдельно.');
     return;
   }
   const permission=await Notification.requestPermission();
@@ -42,6 +46,20 @@ async function enableNotifications(){
     alert('Не удалось подключить push-уведомления. Проверь установку приложения и настройки NEON.');
   }
 }
+window.onNativeFcmToken=async function(token){
+  if(!user||!token)return;
+  try{
+    const {error}=await db.functions.invoke('push-register-android',{body:{token,platform:'android'}});
+    if(error)throw error;
+    notificationEnabled=true;
+    localStorage.setItem('neon-notifications','on');
+    $('#notifyBtn')?.classList.add('enabled');
+    alert('Push-уведомления NEON включены на Android.');
+  }catch(error){
+    console.error('FCM registration failed',error);
+    alert('Не удалось зарегистрировать Android-уведомления. Проверь подключение и повтори попытку.');
+  }
+};
 function handleIncomingMessage(row){if(!row||row.recipient_id!==user?.id)return;if(peer?.id===row.sender_id&&currentScreen==='conversation')return;notifyUser('Новое сообщение NEON','Вам пришло новое сообщение.');}
 function showAuth(which='register'){ $('#auth').classList.remove('hidden');$('#mainApp').classList.add('hidden');$('#registerForm').classList.toggle('hidden',which!=='register');$('#loginForm').classList.toggle('hidden',which!=='login');$('#resetPasswordForm').classList.add('hidden');$('#resendConfirmation').classList.toggle('hidden',which!=='login');$('#showRegister').classList.toggle('active',which==='register');$('#showLogin').classList.toggle('active',which==='login'); }
 function screen(name){currentScreen=name;['home','contacts','contactDetail','conversation','profile'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==name));$('.tabs').classList.toggle('hidden',['conversation','contactDetail'].includes(name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
