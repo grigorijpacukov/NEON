@@ -1,0 +1,32 @@
+name: E2EE prototype build
+
+on:
+  pull_request:
+    paths:
+      - "e2ee-prototype/**"
+      - ".github/workflows/e2ee-prototype.yml"
+  push:
+    branches:
+      - feature/e2ee-foundation
+    paths:
+      - "e2ee-prototype/**"
+      - ".github/workflows/e2ee-prototype.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: e2ee-prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2ee-prototype/package.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
