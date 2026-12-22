@@ -4,8 +4,9 @@ if (!window.supabase?.createClient) { const status = document.querySelector('#au
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const ADMIN_USER_ID = "02d25657-e83a-4064-8a08-a11bc214f732";
 const $ = s => document.querySelector(s);
-let user=null, profile=null, peer=null, currentScreen='home', poller=null, realtimeChannel=null, realtimeReady=false, presenceChannel=null, presenceReady=false, presenceState={}, heartbeat=null, typingTimer=null, typingStopTimer=null, contacts=[], savedContactIds=new Set(), language=localStorage.getItem('neon-language')==='en'?'en':'ru';
-let notificationEnabled=localStorage.getItem('neon-notifications')==='on';
+const safeStorage={getItem(key){try{return window.localStorage.getItem(key);}catch(_){return null;}},setItem(key,value){try{window.localStorage.setItem(key,value);}catch(_){}}};
+let user=null, profile=null, peer=null, currentScreen='home', poller=null, realtimeChannel=null, realtimeReady=false, presenceChannel=null, presenceReady=false, presenceState={}, heartbeat=null, typingTimer=null, typingStopTimer=null, contacts=[], savedContactIds=new Set(), language=safeStorage.getItem('neon-language')==='en'?'en':'ru';
+let notificationEnabled=safeStorage.getItem('neon-notifications')==='on';
 let vapidPublicKey=null;
 let replyTarget=null;
 let passwordRecoveryPending=new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'||new URLSearchParams(location.search).get('type')==='recovery';
@@ -14,7 +15,7 @@ function msg(s){$('#authMessage').textContent=s;}
 const I18N={ru:{tagline:'ТВОЁ ОБЩЕНИЕ. ТВОИ ПРАВИЛА.',login:'Войти',register:'Создать аккаунт',welcomeBack:'С возвращением',name:'Имя',email:'Электронная почта',password:'Пароль',yourName:'Твоё имя',minPassword:'Минимум 8 символов',createAccount:'Создать аккаунт',messages:'Сообщения',searchChats:'Поиск чатов',realMessages:'Настоящие сообщения между аккаунтами NEON.',findPeople:'НАЙДИ СОБЕСЕДНИКА',contacts:'Контакты',searchId:'Введи NEON ID, например @alex',write:'Написать',typeMessage:'Написать сообщение…',yourAccount:'ТВОЙ АККАУНТ',profile:'Профиль',displayName:'Отображаемое имя',status:'Статус',statusPlaceholder:'На связи',avatar:'Фото профиля',saveProfile:'Сохранить профиль',logout:'Выйти из аккаунта',chats:'Чаты',addContact:'Добавить в контакты',removeContact:'Удалить из контактов',saved:'В контактах',add:'Добавить ›',open:'Открыть ›',emptyChats:'Пока нет чатов. Найди друга во вкладке «Контакты».',emptyContacts:'Пока нет сохранённых контактов. Найди человека по NEON ID выше.',notFound:'Пользователи не найдены',profileSaved:'Профиль сохранён.',uploading:'Загружаем фото…',badImage:'Выбери JPG, PNG или WebP размером до 3 МБ.',profileLoad:'Профиль не найден. Проверь SQL-триггер создания профиля в Supabase.'},en:{tagline:'YOUR CONNECTION. YOUR RULES.',login:'Sign in',register:'Create account',welcomeBack:'Welcome back',name:'Name',email:'Email address',password:'Password',yourName:'Your name',minPassword:'At least 8 characters',createAccount:'Create account',messages:'Messages',searchChats:'Search chats',realMessages:'Real messages between NEON accounts.',findPeople:'FIND SOMEONE',contacts:'Contacts',searchId:'Enter NEON ID, for example @alex',write:'Message',typeMessage:'Write a message…',yourAccount:'YOUR ACCOUNT',profile:'Profile',displayName:'Display name',status:'Status',statusPlaceholder:'Available',avatar:'Profile photo',saveProfile:'Save profile',logout:'Sign out',chats:'Chats',addContact:'Add contact',removeContact:'Remove contact',saved:'Added',add:'Add ›',open:'Open ›',emptyChats:'No chats yet. Find someone in Contacts.',emptyContacts:'No saved contacts yet. Search by NEON ID above.',notFound:'No users found',profileSaved:'Profile saved.',uploading:'Uploading photo…',badImage:'Choose JPG, PNG or WebP up to 3 MB.',profileLoad:'Profile not found. Check the Supabase profile trigger.'}};
 function t(key){return I18N[language][key]||I18N.ru[key]||key;}
 function applyAppTheme(){
-  const theme=localStorage.getItem('neon-app-theme')==='light'?'light':'dark';
+  const theme=safeStorage.getItem('neon-app-theme')==='light'?'light':'dark';
   document.body.dataset.appTheme=theme;
   const btn=$('#appThemeBtn');
   if(btn)btn.textContent=theme==='dark'?'☀️ Включить светлую тему':'🌙 Включить тёмную тему';
@@ -50,7 +51,7 @@ async function enableNotifications(){
   }
   if(!vapidPublicKey){alert('NEON ещё подключает сервер уведомлений. Перезагрузи приложение и повтори попытку.');return;}
   const permission=await Notification.requestPermission();
-  if(permission!=='granted'){notificationEnabled=false;localStorage.setItem('neon-notifications','off');alert('Разрешение на уведомления не выдано.');return;}
+  if(permission!=='granted'){notificationEnabled=false;safeStorage.setItem('neon-notifications','off');alert('Разрешение на уведомления не выдано.');return;}
   try{
     const registration=await navigator.serviceWorker.ready;
     let subscription=await registration.pushManager.getSubscription();
@@ -58,7 +59,7 @@ async function enableNotifications(){
     const {error}=await db.functions.invoke('push-register',{body:{subscription:subscription.toJSON()}});
     if(error)throw error;
     notificationEnabled=true;
-    localStorage.setItem('neon-notifications','on');
+    safeStorage.setItem('neon-notifications','on');
     $('#notifyBtn').classList.add('enabled');
     alert('Push-уведомления включены на этом устройстве.');
   }catch(e){
@@ -72,7 +73,7 @@ window.onNativeFcmToken=async function(token){
     const {error}=await db.functions.invoke('push-register-android',{body:{token,platform:'android'}});
     if(error)throw error;
     notificationEnabled=true;
-    localStorage.setItem('neon-notifications','on');
+    safeStorage.setItem('neon-notifications','on');
     $('#notifyBtn')?.classList.add('enabled');
     alert('Push-уведомления NEON включены на Android.');
   }catch(error){
@@ -187,10 +188,10 @@ async function checkNeonUpdate(){
     if(!response.ok)return;
     const info=await response.json();
     if(!info.version)return;
-    const saved=localStorage.getItem('neon-app-version');
-    if(!saved){localStorage.setItem('neon-app-version',info.version);return;}
+    const saved=safeStorage.getItem('neon-app-version');
+    if(!saved){safeStorage.setItem('neon-app-version',info.version);return;}
     if(saved===info.version)return;
-    localStorage.setItem('neon-app-version',info.version);
+    safeStorage.setItem('neon-app-version',info.version);
     let banner=document.getElementById('neonUpdateNotice');
     if(!banner){
       banner=document.createElement('div');
@@ -308,7 +309,7 @@ function renderPeopleResults(people){
  for(const p of people){const el=document.createElement('button');el.className='chat-item';el.innerHTML=`<span class="avatar">${p.avatar_url?`<img class="avatar-image" src="${esc(p.avatar_url)}" alt="">`:esc((p.display_name||'N')[0].toUpperCase())}</span><span class="chat-meta"><b>${esc(p.display_name||'NEON')}</b><p>${esc(p.neon_id||'')}</p></span><span class="time">${savedContactIds.has(p.id)?'В контактах':'Добавить ›'}</span>`;el.onclick=()=>showContact(p);$('#contactList').append(el);}
 }
 function showContact(p){peer=p;$('#toggleContact').textContent=savedContactIds.has(p.id)?t('removeContact'):t('addContact');$('#detailName').textContent=p.display_name||'NEON';$('#detailId').textContent=p.neon_id||'';$('#detailNameLarge').textContent=p.display_name||'NEON';$('#detailIdLarge').textContent=p.neon_id;$('#detailStatus').textContent=p.status_text||'';paintAvatar($('#detailAvatarLarge'),p);screen('contactDetail');refreshPeerPresence();}
-async function openPeer(p){peer=p;$('#peerName').textContent=p.display_name||p.neon_id||'NEON';paintAvatar($('#peerAvatar'),p);screen('conversation');$('#conversation').dataset.theme=localStorage.getItem('neon-theme-'+peer.id)||'default';refreshPeerPresence();await loadMessages();if(!realtimeReady)startPolling();}
+async function openPeer(p){peer=p;$('#peerName').textContent=p.display_name||p.neon_id||'NEON';paintAvatar($('#peerAvatar'),p);screen('conversation');$('#conversation').dataset.theme=safeStorage.getItem('neon-theme-'+peer.id)||'default';refreshPeerPresence();await loadMessages();if(!realtimeReady)startPolling();}
 function peerIsOnline(id){return Object.values(presenceState||{}).flat().some(x=>x.user_id===id);}
 function refreshPeerPresence(){if(!peer)return;const online=peerIsOnline(peer.id);const el=$('#peerPresence');const detail=$('#detailPresence');if(online){el.textContent=language==='ru'?'в сети':'online';el.classList.add('online');if(detail){detail.textContent=language==='ru'?'● В сети':'● Online';detail.classList.add('online');}}else{const stamp=peer.last_seen_at?new Date(peer.last_seen_at):null;const label=stamp?(language==='ru'?'Был(а) в сети: ':'Last seen: ')+stamp.toLocaleString(language==='ru'?'ru-RU':'en-US',{dateStyle:'short',timeStyle:'short'}):(language==='ru'?'Не в сети':'Offline');el.textContent=label;el.classList.remove('online');if(detail){detail.textContent=label;detail.classList.remove('online');}}}
 async function startPresence(){if(!user)return; if(presenceChannel){try{await db.removeChannel(presenceChannel);}catch(_){}}presenceReady=false;presenceChannel=db.channel('neon-global-presence',{config:{presence:{key:user.id}}}).on('presence',{event:'sync'},()=>{presenceState=presenceChannel.presenceState();refreshPeerPresence();}).on('broadcast',{event:'typing'},({payload})=>{if(payload?.to===user.id&&peer?.id===payload.from){$('#peerPresence').textContent=language==='ru'?'печатает…':'typing…';$('#peerPresence').classList.add('online');clearTimeout(typingStopTimer);typingStopTimer=setTimeout(refreshPeerPresence,2500);}}).subscribe(async status=>{if(status==='SUBSCRIBED'){presenceReady=true;await presenceChannel.track({user_id:user.id,display_name:profile?.display_name||'NEON',online_at:new Date().toISOString()});presenceState=presenceChannel.presenceState();refreshPeerPresence();}});if(heartbeat)clearInterval(heartbeat);heartbeat=setInterval(async()=>{if(!user)return;await db.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',user.id);},60000);await db.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',user.id);}
@@ -322,7 +323,7 @@ async function votePoll(pollId,optionId){const {error}=await db.from('message_po
 async function startVoiceRecord(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert('Запись голоса не поддерживается этим браузером.');return;}if(!user||!peer){alert('Сначала открой чат.');return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const activeRecorder=new MediaRecorder(stream);const senderId=user.id;const recipientId=peer.id;const chunks=[];recorder=activeRecorder;recordingChunks=chunks;activeRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};activeRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());try{const mime=activeRecorder.mimeType||chunks[0]?.type||'audio/webm';const blob=new Blob(chunks,{type:mime});if(!blob.size){alert('Запись пустая. Удерживай микрофон чуть дольше.');return;}const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';const path=senderId+'/'+crypto.randomUUID()+'.'+ext;const {error:up}=await db.storage.from('neon-chat-files').upload(path,blob,{contentType:blob.type||'audio/webm'});if(up)throw up;const {error}=await db.from('messages').insert({sender_id:senderId,recipient_id:recipientId,body:'Голосовое сообщение',message_type:'audio',file_path:path,file_name:'Голосовое.'+ext,file_mime:blob.type||'audio/webm',file_size:blob.size});if(error){await db.storage.from('neon-chat-files').remove([path]);throw error;}await loadMessages();}catch(e){alert('Не удалось отправить голосовое: '+(e.message||'Неизвестная ошибка'));}finally{if(recorder===activeRecorder)recorder=null;recordingChunks=[];$('#voiceBtn').textContent='🎙';$('#voiceBtn').classList.remove('recording');}};activeRecorder.onerror=e=>{stream.getTracks().forEach(t=>t.stop());if(recorder===activeRecorder)recorder=null;$('#voiceBtn').textContent='🎙';$('#voiceBtn').classList.remove('recording');alert('Ошибка записи: '+(e.error?.message||'не удалось записать аудио'));};activeRecorder.start();$('#voiceBtn').textContent='■';$('#voiceBtn').classList.add('recording');}catch(e){alert('Нет доступа к микрофону: '+e.message);}}
 function stopVoiceRecord(){if(recorder&&recorder.state==='recording'){const activeRecorder=recorder;activeRecorder.stop();recorder=null;$('#voiceBtn').textContent='🎙';$('#voiceBtn').classList.remove('recording');}}
 function setExpiry(){const value=prompt('Исчезновение следующего сообщения: 0 — выкл., 1 — 1 минута, 10 — 10 минут, 60 — 1 час, 1440 — 24 часа','0');if(value===null)return;const n=Number(value);if(![0,1,10,60,1440].includes(n)){alert('Выбери 0, 1, 10, 60 или 1440.');return;}nextExpiryMinutes=n;$('#expiryBtn').textContent=n?'⏳ '+(n===1440?'24ч':n+'м'):'⏳';}
-function cycleChatTheme(){const themes=['default','violet','emerald','sunset'];const current=localStorage.getItem('neon-theme-'+peer.id)||'default';const next=themes[(themes.indexOf(current)+1)%themes.length];localStorage.setItem('neon-theme-'+peer.id,next);$('#conversation').dataset.theme=next;}
+function cycleChatTheme(){const themes=['default','violet','emerald','sunset'];const current=safeStorage.getItem('neon-theme-'+peer.id)||'default';const next=themes[(themes.indexOf(current)+1)%themes.length];safeStorage.setItem('neon-theme-'+peer.id,next);$('#conversation').dataset.theme=next;}
 function searchInChat(){const q=(prompt('Найти сообщение в этом чате:')||'').trim().toLowerCase();if(!q)return;const nodes=[...$('#messages').querySelectorAll('.bubble')];const found=nodes.find(n=>n.textContent.toLowerCase().includes(q));if(found){found.scrollIntoView({behavior:'smooth',block:'center'});found.classList.add('search-hit');setTimeout(()=>found.classList.remove('search-hit'),1800);}else alert('Совпадений не найдено в загруженных сообщениях.');}
 function showProfileQR(){
   const value=profile?.neon_id||'';
@@ -383,14 +384,14 @@ $('#attachBtn').onclick=()=>$('#chatFile').click();$('#chatFile').onchange=()=>{
 $('#search').oninput=loadChats;const createMenu=$('#createMenu'),createToggle=$('#createMenuToggle');const closeCreateMenu=()=>{createMenu?.classList.add('hidden');createToggle?.setAttribute('aria-expanded','false');};createToggle?.addEventListener('click',()=>{const opening=createMenu.classList.contains('hidden');createMenu.classList.toggle('hidden',!opening);createToggle.setAttribute('aria-expanded',String(opening));});document.addEventListener('click',e=>{if(!e.target.closest('.create-menu-wrap'))closeCreateMenu();});$('#newConversationBtn').onclick=()=>{closeCreateMenu();peer=null;screen('contacts');loadSavedContacts();renderSavedContacts();$('#contactSearch')?.focus();};let searchTimer;$('#contactSearch').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchPeople,350);};
 $('#messageContact').onclick=()=>openPeer(peer);$('#toggleContact').onclick=async()=>{if(!user||!peer)return;const id=peer.id;if(savedContactIds.has(id)){const {error}=await db.from('contacts').delete().eq('user_id',user.id).eq('contact_id',id);if(error){alert('Не удалось удалить контакт: '+error.message);return;}savedContactIds.delete(id);}else{const {error}=await db.from('contacts').insert({user_id:user.id,contact_id:id});if(error){alert('Не удалось добавить контакт: '+error.message);return;}savedContactIds.add(id);}$('#toggleContact').textContent=savedContactIds.has(id)?t('removeContact'):t('addContact');if(currentScreen==='contacts')await renderSavedContacts();};$('#back').onclick=()=>{peer=null;screen('home');if(!realtimeReady)startPolling();loadChats();};$('#contactBack').onclick=()=>screen('contacts');
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{peer=null;screen(b.dataset.tab);if(b.dataset.tab==='home'){loadChats();loadStories();}if(b.dataset.tab==='contacts'){loadSavedContacts();renderSavedContacts();}if(!realtimeReady)startPolling();});
-$('#langBtn').onclick=()=>{language=language==='ru'?'en':'ru';localStorage.setItem('neon-language',language);applyLanguage();};
+$('#langBtn').onclick=()=>{language=language==='ru'?'en':'ru';safeStorage.setItem('neon-language',language);applyLanguage();};
 $('#appThemeBtn').onclick=()=>{
   const next=document.body.dataset.appTheme==='light'?'dark':'light';
-  localStorage.setItem('neon-app-theme',next);
+  safeStorage.setItem('neon-app-theme',next);
   applyAppTheme();
 };
 db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){passwordRecoveryPending=true;showAuth('login');$('#loginForm').classList.add('hidden');$('#resetPasswordForm').classList.remove('hidden');msg('Ссылка подтверждена. Введи новый пароль.');}if(event==='SIGNED_OUT'){passwordRecoveryPending=false;stopRealtime();stopPresence();if(poller){clearInterval(poller);poller=null;}user=null;profile=null;peer=null;showAuth('login');}});
-(async()=>{const {data,error}=await db.auth.getSession();if(error){showAuth('login');msg(error.message);return;}if(passwordRecoveryPending){showAuth('login');$('#loginForm').classList.add('hidden');$('#resetPasswordForm').classList.remove('hidden');msg(data.session?.user?'Ссылка восстановления активна. Введи новый пароль.':'Проверяем ссылку восстановления…');}else if(data.session?.user)await enter(data.session.user);else showAuth('register');})();
+(async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(passwordRecoveryPending){showAuth('login');$('#loginForm').classList.add('hidden');$('#resetPasswordForm').classList.remove('hidden');msg(data.session?.user?'Ссылка восстановления активна. Введи новый пароль.':'Проверяем ссылку восстановления…');}else if(data.session?.user)await enter(data.session.user);else showAuth('register');}catch(e){console.error('NEON startup failed',e);showAuth('login');msg('Не удалось запустить NEON: '+(e?.message||'ошибка подключения')+'. Проверь интернет и попробуй войти ещё раз.');}})();
 applyLanguage();
 applyAppTheme();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&user)db.from('profiles').update({last_seen_at:new Date().toISOString()}).eq('id',user.id);});
