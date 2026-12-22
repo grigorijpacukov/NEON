@@ -1,17 +1,24 @@
 package app.neon.messenger;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.ContactsContract;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
+    private static final int REQUEST_CONTACTS = 4102;
     private WebView webView;
 
     public final class NeonAndroidBridge {
@@ -21,14 +28,74 @@ public class MainActivity extends Activity {
                 "Push-уведомления появятся в следующем обновлении NEON.",
                 Toast.LENGTH_LONG).show());
         }
+
+        @JavascriptInterface
+        public void requestContacts() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+                    sendContactsToWeb();
+                } else {
+                    requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQUEST_CONTACTS);
+                }
+            });
+        }
+    }
+
+    private void sendContactsToWeb() {
+        JSONArray result = new JSONArray();
+        Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER
+                },
+                null, null,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
+            );
+            if (cursor != null) {
+                int nameCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME);
+                int phoneCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
+                while (cursor.moveToNext() && result.length() < 300) {
+                    String name = nameCol >= 0 ? cursor.getString(nameCol) : "";
+                    String phone = phoneCol >= 0 ? cursor.getString(phoneCol) : "";
+                    if (phone == null || phone.trim().isEmpty()) continue;
+                    JSONObject item = new JSONObject();
+                    item.put("name", name == null ? "" : name);
+                    item.put("phone", phone);
+                    result.put(item);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        final String payload = JSONObject.quote(result.toString());
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(
+                "window.onNeonContacts && window.onNeonContacts(" + payload + ")", null
+            );
+        });
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_CONTACTS) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                sendContactsToWeb();
+            } else if (webView != null) {
+                webView.evaluateJavascript("window.onNeonContactsDenied && window.onNeonContactsDenied()", null);
+            }
+        }
     }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xFF090910);
-        getWindow().setNavigationBarColor(0xFF090910);
+        getWindow().setStatusBarColor(0xFF070A12);
+        getWindow().setNavigationBarColor(0xFF070A12);
         webView = new WebView(this);
-        webView.setBackgroundColor(0xFF090910);
+        webView.setBackgroundColor(0xFF070A12);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
