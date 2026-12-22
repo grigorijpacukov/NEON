@@ -33,3 +33,7 @@ body[data-app-theme="light"] .chat-tools button,body[data-app-theme="light"] .me
 body[data-app-theme="light"] .reply-bar{background:#edf3fa;color:#344054}
 body[data-app-theme="light"] .reply-quote{background:#f5f8fc;color:#344054}
 body[data-app-theme="light"] .poll-option{background:#f4f8fc;color:#182230}
+
+.message-create-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 14px}
+.message-create-actions button,.message-create-actions a{display:flex;align-items:center;justify-content:center;min-height:43px;padding:10px 9px;border-radius:12px;text-align:center;text-decoration:none;font-size:13px;font-weight:700;line-height:1.25}
+@media(max-width:360px){.message-create-actions{grid-template-columns:1fr}}
