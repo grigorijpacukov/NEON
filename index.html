@@ -85,11 +85,13 @@
     document.head.appendChild(script);
   }
   window.addEventListener('error', function (event) {
-    if (event && event.message) showBootError('Ошибка запуска: ' + event.message);
+    if (!window.__neonReady && event && event.message) showBootError('Ошибка запуска: ' + event.message);
   });
   window.addEventListener('unhandledrejection', function (event) {
-    var reason = event && event.reason;
-    showBootError('Ошибка подключения: ' + (reason && reason.message ? reason.message : 'не удалось выполнить запрос'));
+    if (!window.__neonReady) {
+      var reason = event && event.reason;
+      showBootError('Ошибка подключения: ' + (reason && reason.message ? reason.message : 'не удалось выполнить запрос'));
+    }
   });
   loadSupabase('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', true);
   watchdog = window.setTimeout(function () {
