@@ -45,3 +45,9 @@ drop trigger if exists neon_push_on_direct_message_android on public.messages;
 create trigger neon_push_on_direct_message_android
 after insert on public.messages
 for each row execute function public.neon_dispatch_android_message_push();
+
+-- Also notify Android group members, excluding the sender.
+drop trigger if exists neon_push_on_group_message_android on public.chat_group_messages;
+create trigger neon_push_on_group_message_android
+after insert on public.chat_group_messages
+for each row execute function public.neon_dispatch_android_message_push();
