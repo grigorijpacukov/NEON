@@ -231,3 +231,71 @@ input,textarea,select{font-size:16px;}
   .chat-meta p{max-width:52vw;}
   .tabs{padding-left:7px;padding-right:7px;}
 }
+
+
+/* NEON profile redesign preview — isolated feature branch */
+#profile.profile-screen{padding-bottom:24px}
+#profile .heading{margin:18px 0 14px}
+#profile .profile-card{
+  position:relative;overflow:hidden;text-align:center;
+  padding:0 18px 22px;margin:12px 0 20px;
+  border:1px solid rgba(177,91,255,.28);border-radius:28px;
+  background:linear-gradient(180deg,rgba(43,15,72,.72) 0%,rgba(15,13,27,.97) 34%,rgba(10,10,17,.98) 100%);
+  box-shadow:0 18px 55px rgba(111,35,190,.16),inset 0 1px rgba(255,255,255,.04)
+}
+#profile .profile-card:before{
+  content:"";position:absolute;inset:0 0 auto;height:190px;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 12%,rgba(176,65,255,.32),transparent 64%),
+             linear-gradient(135deg,rgba(94,24,139,.24),transparent 70%);
+}
+#profile .profile-card>*{position:relative;z-index:1}
+#profile .profile-avatar{
+  width:112px;height:112px;border-radius:50%;margin:30px auto 13px;
+  border:3px solid #c06bff;padding:3px;
+  background:linear-gradient(145deg,#2c1649,#0b0b13);
+  box-shadow:0 0 0 5px rgba(164,70,255,.11),0 0 28px rgba(168,70,255,.5);
+  font-size:34px;overflow:hidden
+}
+#profile .profile-avatar .avatar-image{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#profile #profileName{font-size:25px;letter-spacing:-.4px;margin:8px 0 4px}
+#profile #profileNeonId{font-size:14px;color:#b9a9cb;margin:0 0 8px}
+#profile #profileStatus{display:inline-flex;align-items:center;gap:7px;margin:4px auto 15px;padding:7px 12px;border:1px solid rgba(188,108,255,.2);border-radius:999px;background:rgba(95,40,130,.18);color:#e8d9f7;font-size:12px}
+#profile #profileStatus:before{content:"";width:7px;height:7px;border-radius:50%;background:#32d783;box-shadow:0 0 10px #32d783}
+#profile #profileEmail{display:none}
+#profile #profileQrBtn{display:block;width:100%;margin:8px 0 10px;background:rgba(130,53,190,.16);border-color:rgba(186,102,255,.35);color:#e7c9ff}
+#profile .profile-form{
+  margin:16px 0 0;padding:16px 0 0;border-top:1px solid rgba(186,102,255,.18);
+  text-align:left
+}
+#profile .profile-form label{margin:12px 0;color:#d5c9e2}
+#profile .profile-form input:not([type=file]){
+  min-height:46px;border-radius:14px;border:1px solid #352443;
+  background:#0b0a12;padding:12px 14px;color:#fff
+}
+#profile .profile-form input:focus{border-color:#b45aff;box-shadow:0 0 0 3px rgba(180,90,255,.1)}
+#profile .profile-form input[type=file]{width:100%;margin-top:8px;color:#bbaacb;font-size:13px}
+#profile .profile-form input[type=checkbox]{accent-color:#b45aff}
+#profile #appThemeBtn,#profile a.secondary,#profile #adminLink,#profile #logoutBtn{
+  border-radius:15px;margin-top:9px
+}
+#profile .primary{
+  background:linear-gradient(110deg,#8b25d6,#c04bff);color:#fff;
+  box-shadow:0 8px 24px rgba(155,57,225,.2)
+}
+#profile .secondary{background:rgba(24,18,34,.9);border-color:#342342;color:#eadcf7}
+#profile .muted{color:#9b8ba9}
+@media(min-width:700px){
+  #profile .profile-card{max-width:680px;margin:16px auto 24px;padding:0 30px 28px}
+  #profile .profile-card:before{height:220px}
+  #profile .profile-avatar{width:126px;height:126px;margin-top:36px}
+  #profile .profile-form{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+  #profile .profile-form label:nth-of-type(3),
+  #profile .profile-form label:nth-of-type(4),
+  #profile .profile-form label:nth-of-type(5),
+  #profile .profile-form button{grid-column:1/-1}
+}
+@media(max-width:430px){
+  #profile .profile-card{padding-left:14px;padding-right:14px;border-radius:24px}
+  #profile .profile-avatar{width:102px;height:102px;margin-top:25px}
+  #profile #profileName{font-size:23px}
+}
