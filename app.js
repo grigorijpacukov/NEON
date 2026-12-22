@@ -116,6 +116,48 @@ async function searchPeople(){
  if(error){$('#contactList').innerHTML=`<p class="empty">Ошибка поиска: ${esc(error.message)}</p>`;return;}
  renderPeopleResults(data||[]);
 }
+
+function normalizePhoneNumber(value){
+ let digits=String(value||'').replace(/[^0-9+]/g,'');
+ if(digits.startsWith('00'))digits='+'+digits.slice(2);
+ if(digits.startsWith('8')&&digits.length===11)digits='+7'+digits.slice(1);
+ else if(digits.length===10&&digits.startsWith('9'))digits='+7'+digits;
+ if(!digits.startsWith('+')&&digits.length>=8)digits='+'+digits;
+ return /^\\+[1-9][0-9]{7,14}$/.test(digits)?digits:null;
+}
+function invitePhoneContact(name,phone){
+ const body=encodeURIComponent('Привет! Давай общаться в NEON Messenger. Присоединяйся: https://grigorijpacukov.github.io/NEON/');
+ if(navigator.share){navigator.share({title:'NEON Messenger',text:'Привет! Давай общаться в NEON Messenger.',url:'https://grigorijpacukov.github.io/NEON/'}).catch(()=>{});}
+ else{location.href='sms:'+encodeURIComponent(phone)+'?body='+body;}
+}
+async function scanPhoneContacts(raw){
+ let list=Array.isArray(raw)?raw:[];const host=$('#phoneContactsList'),status=$('#phoneContactsStatus');
+ const unique=new Map();
+ for(const c of list){const phone=normalizePhoneNumber(c.phone);if(phone&&!unique.has(phone))unique.set(phone,{name:String(c.name||'Контакт').slice(0,80),phone});}
+ const contactsList=[...unique.values()].slice(0,200);
+ if(!contactsList.length){status.textContent='В телефонной книге не найдено номеров в поддерживаемом формате.';host.innerHTML='';return;}
+ status.textContent='Проверяем '+contactsList.length+' номеров. Сами имена и телефонная книга не сохраняются на сервере.';
+ host.innerHTML='<p class="empty">Ищем знакомых в NEON…</p>';
+ const results=new Array(contactsList.length);let next=0;
+ async function worker(){while(next<contactsList.length){const i=next++;const item=contactsList[i];try{const {data,error}=await db.rpc('neon_find_by_phone',{p_phone:item.phone});if(error)throw error;const match=(data||[])[0]||null;results[i]={...item,match};}catch(e){results[i]={...item,match:null,error:e.message};}}}
+ await Promise.all(Array.from({length:Math.min(5,contactsList.length)},worker));
+ host.innerHTML='';
+ let found=0;
+ for(const item of results){const row=document.createElement('div');row.className='chat-item';const name=item.match?.display_name||item.name;const meta=document.createElement('span');meta.className='chat-meta';const b=document.createElement('b');b.textContent=name;const p=document.createElement('p');p.textContent=item.match?(item.match.neon_id||'Уже в NEON'):'Пока не зарегистрирован';meta.append(b,p);const action=document.createElement('button');action.className='phonebook-action';
+ if(item.match){found++;action.textContent=savedContactIds.has(item.match.id)?'В друзьях':'Добавить';action.onclick=async()=>{if(savedContactIds.has(item.match.id))return;const {error}=await db.from('contacts').insert({user_id:user.id,contact_id:item.match.id});if(error&&error.code!=='23505'){alert('Не удалось добавить: '+error.message);return;}savedContactIds.add(item.match.id);action.textContent='В друзьях';};}
+ else{action.textContent='Пригласить';action.onclick=()=>invitePhoneContact(item.name,item.phone);}
+ row.append(meta,action);host.append(row);}
+ status.textContent='Найдено в NEON: '+found+' из '+contactsList.length+'. Номера использовались только для проверки совпадений.';
+}
+window.onNeonContacts=payload=>{try{scanPhoneContacts(JSON.parse(payload));}catch(e){$('#phoneContactsStatus').textContent='Не удалось прочитать контакты.';}};
+window.onNeonContactsDenied=()=>{$('#phoneContactsStatus').textContent='Доступ запрещён. Разреши доступ к контактам в настройках Android.';};
+$('#phoneContactsBtn').onclick=()=>{
+ $('#phoneContactsStatus').textContent='Запрашиваем разрешение…';
+ if(window.NeonAndroid&&typeof window.NeonAndroid.requestContacts==='function'){window.NeonAndroid.requestContacts();return;}
+ if(navigator.contacts?.select){navigator.contacts.select(['name','tel'],{multiple:true}).then(scanPhoneContacts).catch(()=>{$('#phoneContactsStatus').textContent='Не удалось получить доступ к контактам.';});return;}
+ $('#phoneContactsStatus').textContent='Импорт телефонной книги доступен в Android-приложении NEON. В этом браузере функция контактов не поддерживается.';
+};
+
 function renderPeopleResults(people){
  contacts=people;if(!people.length){$('#contactList').innerHTML='<p class="empty">Пользователи не найдены</p>';return;}
  $('#contactList').innerHTML='';
