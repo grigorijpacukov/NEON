@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <application android:allowBackup="false" android:usesCleartextTraffic="false" android:label="NEON Messenger" android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/neon_icon" android:roundIcon="@drawable/neon_icon">
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <application android:allowBackup="false" android:usesCleartextTraffic="false" android:label="NEON Messenger" android:theme="@style/Theme.NEON" android:icon="@drawable/neon_icon" android:roundIcon="@drawable/neon_icon">
         <activity android:name="app.neon.messenger.MainActivity" android:exported="true" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
