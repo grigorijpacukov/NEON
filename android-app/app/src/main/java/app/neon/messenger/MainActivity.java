@@ -95,7 +95,9 @@ public class MainActivity extends Activity {
     }
 
     private class NeonBridge {
-        @JavascriptInterface public void requestPushPermission() { requestPushPermission(); }
+        @JavascriptInterface public void requestPushPermission() {
+            MainActivity.this.requestPushPermission();
+        }
 
         @JavascriptInterface public void requestContacts() {
             runOnUiThread(() -> {
