@@ -234,3 +234,9 @@ input,textarea,select{font-size:16px;}
 
 /* Installed NEON app: keep the viewport fixed while preserving normal scrolling. */
 html,body{touch-action:pan-x pan-y;overscroll-behavior:contain}
+
+/* Message delivery and read receipts */
+.message-status{display:inline-block;margin-left:3px;font-size:12px;letter-spacing:-3px;font-weight:800;vertical-align:baseline;opacity:.72;color:currentColor}
+.message-status.delivered{opacity:.9}
+.message-status.read{color:#55e6ff;opacity:1;text-shadow:0 0 7px #31e7ff66}
+body[data-app-theme="light"] .message-status.read{color:#087eae;text-shadow:none}
