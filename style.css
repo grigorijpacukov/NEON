@@ -248,3 +248,5 @@ body[data-app-theme="light"] .message-status.read{color:#087eae;text-shadow:none
 .reaction-picker button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;font-size:23px;line-height:1;}
 .reaction-picker button:active{background:#ffffff20;transform:scale(1.12);}
 body[data-app-theme="light"] .reaction-picker{background:#fff;border-color:#cbd7e6;box-shadow:0 10px 32px #24364a33;}
+
+.privacy-panel{margin:18px 0;padding:16px;text-align:left;background:#0d1523;border:1px solid #293955;border-radius:18px}.privacy-panel h3{margin:0 0 7px;font-size:16px;color:#31e7ff}.privacy-panel .muted{margin:0 0 12px}.privacy-panel label{display:block;margin:12px 0;color:#dce7f7;font-size:13px}.privacy-panel label span{display:block;margin-bottom:7px}.privacy-panel select{width:100%;padding:12px;border:1px solid #334760;border-radius:11px;background:#111a2a;color:#fff;font:inherit}.privacy-panel button{margin-top:8px}
