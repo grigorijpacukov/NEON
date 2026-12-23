@@ -374,6 +374,64 @@ function renderPeopleResults(people){
 }
 function showContact(p){peer=p;$('#toggleContact').textContent=savedContactIds.has(p.id)?t('removeContact'):t('addContact');$('#detailName').textContent=p.display_name||'NEON';$('#detailId').textContent=p.neon_id||'';$('#detailNameLarge').textContent=p.display_name||'NEON';$('#detailIdLarge').textContent=p.neon_id;$('#detailStatus').textContent=p.status_text||'';paintAvatar($('#detailAvatarLarge'),p);screen('contactDetail');refreshPeerPresence();}
 async function openPeer(p){peer=p;$('#peerName').textContent=p.display_name||p.neon_id||'NEON';paintAvatar($('#peerAvatar'),p);screen('conversation');$('#conversation').dataset.theme=safeStorage.getItem('neon-theme-'+peer.id)||'default';refreshPeerPresence();await loadMessages();if(!realtimeReady)startPolling();}
+let galleryItems=[],galleryTab='media';
+async function openMediaGallery(tab='media'){
+ if(!user||!peer)return;
+ galleryTab=tab;
+ $('#mediaGallery').classList.remove('hidden');
+ document.body.classList.add('media-gallery-open');
+ await loadMediaGallery();
+}
+function closeMediaGallery(){
+ $('#mediaGallery')?.classList.add('hidden');
+ document.body.classList.remove('media-gallery-open');
+}
+async function loadMediaGallery(){
+ const host=$('#mediaGalleryContent');
+ if(!user||!peer||!host)return;
+ host.innerHTML='<p class="empty">Загружаем вложения…</p>';
+ $('#mediaGalleryTitle').textContent='Медиа и файлы · '+(peer.display_name||peer.neon_id||'NEON');
+ document.querySelectorAll('[data-gallery-tab]').forEach(btn=>btn.classList.toggle('active',btn.dataset.galleryTab===galleryTab));
+ const {data,error}=await db.from('messages').select('id,sender_id,recipient_id,created_at,message_type,file_path,file_name,file_mime,file_size').or(`and(sender_id.eq.${user.id},recipient_id.eq.${peer.id}),and(sender_id.eq.${peer.id},recipient_id.eq.${user.id})`).in('message_type',['image','video','file','audio']).not('file_path','is',null).order('created_at',{ascending:false}).limit(300);
+ if(error){host.innerHTML=`<p class="empty">Не удалось загрузить галерею: ${esc(error.message)}</p>`;return;}
+ const rows=data||[];
+ const resolved=await Promise.all(rows.map(async item=>{
+  const {data:signed,error:signError}=await db.storage.from('neon-chat-files').createSignedUrl(item.file_path,3600);
+  return signError||!signed?.signedUrl?null:{...item,url:signed.signedUrl};
+ }));
+ galleryItems=resolved.filter(Boolean);
+ renderMediaGallery();
+}
+function renderMediaGallery(){
+ const host=$('#mediaGalleryContent');if(!host)return;
+ host.innerHTML='';
+ const media=galleryItems.filter(item=>item.message_type==='image'||item.message_type==='video'||item.file_mime?.startsWith('image/')||item.file_mime?.startsWith('video/'));
+ const files=galleryItems.filter(item=>!media.includes(item));
+ const items=galleryTab==='media'?media:files;
+ if(!items.length){host.innerHTML=`<p class="empty">${galleryTab==='media'?'В этой переписке пока нет фото и видео.':'В этой переписке пока нет файлов.'}</p>`;return;}
+ if(galleryTab==='media'){
+  const grid=document.createElement('div');grid.className='media-gallery-grid';
+  for(const item of items){
+   const link=document.createElement('a');link.className='media-gallery-tile';link.href=item.url;link.target='_blank';link.rel='noopener';link.title=item.file_name||'Медиа';
+   if(item.file_mime?.startsWith('video/')||item.message_type==='video'){
+    const video=document.createElement('video');video.src=item.url;video.preload='metadata';video.muted=true;video.playsInline=true;link.append(video);
+   }else{const img=document.createElement('img');img.src=item.url;img.alt=item.file_name||'Фото';img.loading='lazy';link.append(img);}
+   const meta=document.createElement('small');meta.textContent=new Date(item.created_at).toLocaleDateString(language==='ru'?'ru-RU':'en-US');link.append(meta);grid.append(link);
+  }
+  host.append(grid);
+ }else{
+  const list=document.createElement('div');list.className='media-gallery-files';
+  for(const item of items){
+   const link=document.createElement('a');link.className='media-gallery-file';link.href=item.url;link.target='_blank';link.rel='noopener';link.download=item.file_name||'download';
+   const icon=document.createElement('span');icon.className='media-gallery-file-icon';icon.textContent=item.message_type==='audio'?'🎙':'📄';
+   const info=document.createElement('span');info.className='media-gallery-file-info';
+   const name=document.createElement('b');name.textContent=item.file_name|| (item.message_type==='audio'?'Голосовое сообщение':'Файл');
+   const detail=document.createElement('small');detail.textContent=(item.sender_id===user.id?'Вы отправили':'Собеседник отправил')+' · '+new Date(item.created_at).toLocaleDateString(language==='ru'?'ru-RU':'en-US')+' · '+formatBytes(item.file_size||0);
+   info.append(name,detail);link.append(icon,info);list.append(link);
+  }
+  host.append(list);
+ }
+}
 function peerIsOnline(id){return Object.values(presenceState||{}).flat().some(x=>x.user_id===id);}
 function refreshPeerPresence(){if(!peer)return;const el=$('#peerPresence');const detail=$('#detailPresence');if(peer.can_view_presence===false){const hidden=language==='ru'?'Статус скрыт':'Status hidden';el.textContent=hidden;el.classList.remove('online');if(detail){detail.textContent=hidden;detail.classList.remove('online');}return;}const online=peerIsOnline(peer.id);if(online){el.textContent=language==='ru'?'в сети':'online';el.classList.add('online');if(detail){detail.textContent=language==='ru'?'● В сети':'● Online';detail.classList.add('online');}}else{const stamp=peer.last_seen_at?new Date(peer.last_seen_at):null;const label=stamp?(language==='ru'?'Был(а) в сети: ':'Last seen: ')+stamp.toLocaleString(language==='ru'?'ru-RU':'en-US',{dateStyle:'short',timeStyle:'short'}):(language==='ru'?'Не в сети':'Offline');el.textContent=label;el.classList.remove('online');if(detail){detail.textContent=label;detail.classList.remove('online');}}}
 async function startPresence(){if(!user)return; if(presenceChannel){try{await db.removeChannel(presenceChannel);}catch(_){}}presenceReady=false;presenceChannel=db.channel('neon-global-presence',{config:{presence:{key:user.id}}}).on('presence',{event:'sync'},()=>{presenceState=presenceChannel.presenceState();refreshPeerPresence();}).on('broadcast',{event:'typing'},({payload})=>{if(payload?.to===user.id&&peer?.id===payload.from){$('#peerPresence').textContent=language==='ru'?'печатает…':'typing…';$('#peerPresence').classList.add('online');clearTimeout(typingStopTimer);typingStopTimer=setTimeout(refreshPeerPresence,2500);}}).subscribe(async status=>{if(status==='SUBSCRIBED'){presenceReady=true;await presenceChannel.track({user_id:user.id,display_name:profile?.display_name||'NEON',online_at:new Date().toISOString()});presenceState=presenceChannel.presenceState();refreshPeerPresence();}});if(heartbeat)clearInterval(heartbeat);heartbeat=setInterval(async()=>{if(!user)return;await db.from('profile_private').update({last_seen_at:new Date().toISOString()}).eq('user_id',user.id);},60000);await db.from('profile_private').update({last_seen_at:new Date().toISOString()}).eq('user_id',user.id);}
