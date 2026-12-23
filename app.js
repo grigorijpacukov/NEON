@@ -391,7 +391,26 @@ $('#profileQrBtn').onclick=showProfileQR;
 $('#qrCloseBtn').onclick=closeProfileQR;
 $('#qrViewer').onclick=e=>{if(e.target.id==='qrViewer')closeProfileQR();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfileQR();});
+async function inviteFriends(){
+ const inviteUrl=window.location.origin+window.location.pathname;
+ const inviteText=language==='ru'
+  ? 'Присоединяйся к NEON! Общайся по своим правилам: '+inviteUrl
+  : 'Join me on NEON! Your connection. Your rules: '+inviteUrl;
+ try{
+  if(typeof navigator.share==='function'){
+   await navigator.share({title:'NEON Messenger',text:inviteText,url:inviteUrl});
+  }else if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(inviteText);
+   alert(language==='ru'?'Ссылка-приглашение скопирована. Отправь её друзьям!':'Invite link copied. Send it to your friends!');
+  }else{
+   const field=document.createElement('textarea');field.value=inviteText;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();
+   const copied=document.execCommand('copy');field.remove();
+   alert(copied?(language==='ru'?'Ссылка-приглашение скопирована.':'Invite link copied.'):(language==='ru'?'Не удалось скопировать ссылку.':'Could not copy the invite link.'));
+  }
+ }catch(error){if(error?.name!=='AbortError')alert(language==='ru'?'Не удалось открыть меню отправки. Скопируй ссылку вручную: '+inviteUrl:'Could not open sharing. Copy this link: '+inviteUrl);}
+}
 $('#notifyBtn').onclick=enableNotifications;
+$('#inviteFriendsBtn').onclick=inviteFriends;
 $('#showLogin').onclick=()=>showAuth('login');$('#showRegister').onclick=()=>showAuth('register');
 $('#registerForm').onsubmit=async e=>{e.preventDefault();const name=$('#regName').value.trim(),email=$('#regContact').value.trim().toLowerCase(),password=$('#regPassword').value;if(password.length<8){msg('Пароль должен содержать минимум 8 символов.');return;}if(!name){msg('Введи имя, пустое поле не прокатит.');return;}let neonId=$('#regId').value.trim().toLowerCase();if(!neonId.startsWith('@'))neonId='@'+neonId;if(!/^@[a-z0-9_]{3,24}$/.test(neonId)){msg('NEON ID: 3–24 латинских букв, цифр или подчёркиваний после @.');return;}const btn=$('#registerForm button[type=submit]');btn.disabled=true;msg('Создаём аккаунт…');let result;try{result=await db.auth.signUp({email,password,options:{data:{display_name:name,neon_id:neonId},emailRedirectTo:location.origin+location.pathname}});}catch(err){msg('Не удалось связаться с сервером: '+(err?.message||'неизвестная ошибка'));return;}finally{btn.disabled=false;}const {data,error}=result;if(error){msg('Ошибка регистрации: '+error.message);return;}if(data.session&&data.user){msg('Аккаунт создан!');await enter(data.user);}else{showAuth('login');msg('Аккаунт создан. Подтверди почту по ссылке из письма, затем войди.');}};
 $('#loginForm').onsubmit=async e=>{e.preventDefault();const btn=$('#loginForm button[type=submit]');btn.disabled=true;msg('Входим…');let result;try{result=await db.auth.signInWithPassword({email:$('#loginContact').value.trim().toLowerCase(),password:$('#loginPassword').value});}catch(err){msg('Не удалось связаться с сервером: '+(err?.message||'неизвестная ошибка'));return;}finally{btn.disabled=false;}const {data,error}=result;if(error){msg('Ошибка входа: '+error.message);return;}await enter(data.user);};
