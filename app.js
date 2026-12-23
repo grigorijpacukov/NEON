@@ -594,10 +594,14 @@ $('#stickerBtn').onclick=()=>{const choices=['❤️','😂','🔥','👍','😍
 $('#expiryBtn').onclick=setExpiry;
 $('#themeBtn').onclick=cycleChatTheme;
 $('#findMessageBtn').onclick=searchInChat;
+$('#peerProfileBtn').onclick=()=>openMediaGallery('media');
+$('#mediaGalleryClose').onclick=closeMediaGallery;
+document.querySelectorAll('[data-gallery-tab]').forEach(btn=>btn.onclick=()=>{galleryTab=btn.dataset.galleryTab;document.querySelectorAll('[data-gallery-tab]').forEach(x=>x.classList.toggle('active',x===btn));renderMediaGallery();});
+$('#mediaGallery').onclick=e=>{if(e.target.id==='mediaGallery')closeMediaGallery();};
 $('#profileQrBtn').onclick=showProfileQR;
 $('#qrCloseBtn').onclick=closeProfileQR;
 $('#qrViewer').onclick=e=>{if(e.target.id==='qrViewer')closeProfileQR();};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfileQR();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeProfileQR();closeMediaGallery();}});
 async function inviteFriends(){
  const inviteUrl=window.location.origin+window.location.pathname;
  const inviteText=language==='ru'
