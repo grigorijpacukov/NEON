@@ -1,9 +1,9 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'app.ironplan.mobile'
+    namespace 'app.neon.messenger'
     compileSdk 35
     defaultConfig {
-        applicationId 'app.ironplan.mobile'
+        applicationId 'app.neon.messenger'
         minSdk 23
         targetSdk 35
         versionCode 1
