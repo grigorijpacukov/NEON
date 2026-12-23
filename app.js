@@ -418,8 +418,67 @@ async function loadPollCards(ids){if(!ids.length)return new Map();const {data}=a
 async function loadMessages(){if(!user||!peer)return;const {data,error}=await db.from('messages').select('id,sender_id,recipient_id,body,created_at,message_type,file_path,file_name,file_mime,file_size,reply_to_id').or(`and(sender_id.eq.${user.id},recipient_id.eq.${peer.id}),and(sender_id.eq.${peer.id},recipient_id.eq.${user.id})`).order('created_at',{ascending:true}).limit(500);if(error){$('#messages').innerHTML=`<p class="empty">Ошибка загрузки: ${esc(error.message)}</p>`;return;}const rows=data||[],ids=rows.map(m=>m.id),replyIds=[...new Set(rows.map(m=>m.reply_to_id).filter(Boolean))];recordIncomingReceipts(rows,document.visibilityState==='visible');let reactions=[],pins=new Set(),replyMap=new Map(),receiptMap=new Map();const extras=Promise.all([ids.length?db.from('message_reactions').select('message_id,user_id,emoji').in('message_id',ids):Promise.resolve({data:[]}),ids.length?db.from('message_pins').select('message_id').in('message_id',ids):Promise.resolve({data:[]}),replyIds.length?db.from('messages').select('id,body,sender_id,message_type,file_name').in('id',replyIds):Promise.resolve({data:[]}),ids.length?db.from('message_receipts').select('message_id,delivered_at,read_at').in('message_id',ids):Promise.resolve({data:[]})]).then(([rr,pr,qr,tr])=>{reactions=rr.data||[];pins=new Set((pr.data||[]).map(x=>x.message_id));replyMap=new Map((qr.data||[]).map(x=>[x.id,x]));receiptMap=new Map((tr.data||[]).map(x=>[x.message_id,x]));}).catch(e=>console.warn('Optional message details:',e.message||e));await Promise.race([extras,new Promise(resolve=>setTimeout(resolve,1200))]);const box=$('#messages');const old=box.scrollTop+box.clientHeight>=box.scrollHeight-60;box.innerHTML='';for(const m of rows){const b=document.createElement('div');b.className='bubble'+(m.sender_id===user.id?' mine':'');if(m.reply_to_id&&replyMap.has(m.reply_to_id)){const target=replyMap.get(m.reply_to_id),quote=document.createElement('div');quote.className='reply-quote';quote.textContent=(target.sender_id===user.id?'Вы: ':'Ответ: ')+(target.body|| (target.message_type==='image'?'Фото':'Файл'));b.append(quote);}if(m.message_type==='text'||m.message_type==='sticker'||m.message_type==='poll'){const body=document.createElement('div');body.textContent=m.body||'';if(m.message_type==='sticker')body.className='message-sticker';b.append(body);}else{const {data:signed,error:signErr}=await db.storage.from('neon-chat-files').createSignedUrl(m.file_path,3600);if(signErr){b.append(document.createTextNode('Не удалось открыть вложение: '+(m.file_name||'файл')));}else if(m.message_type==='image'&&m.file_mime?.startsWith('image/')){const a=document.createElement('a');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.src=signed.signedUrl;img.alt=m.file_name||'Изображение';img.className='message-image';a.append(img);b.append(a);}else{const a=document.createElement('a');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener';a.download=m.file_name||'download';a.className='file-link';a.textContent='📎 '+(m.file_name||'Файл')+' · '+formatBytes(m.file_size||0);b.append(a);}}const mineReaction=reactions.find(x=>x.message_id===m.id&&x.user_id===user.id);const counts=new Map();for(const r of reactions.filter(x=>x.message_id===m.id))counts.set(r.emoji,(counts.get(r.emoji)||0)+1);if(counts.size){const strip=document.createElement('div');strip.className='reaction-strip';for(const [emoji,count] of counts){const chip=document.createElement('span');chip.className='reaction-chip'+(mineReaction?.emoji===emoji?' mine-reaction':'');chip.textContent=emoji+' '+count;strip.append(chip);}b.append(strip);}const actions=document.createElement('div');actions.className='message-actions';const replyBtn=document.createElement('button');replyBtn.type='button';replyBtn.textContent='↩ Ответить';replyBtn.onclick=()=>beginReply(m);const pinBtn=document.createElement('button');pinBtn.type='button';pinBtn.textContent=pins.has(m.id)?'📌 Открепить':'📌 Закрепить';pinBtn.onclick=()=>toggleMessagePin(m.id,pins.has(m.id));actions.append(replyBtn,pinBtn);b.append(actions);attachMessageLongPress(b,m);const tm=document.createElement('small');tm.className='message-time';tm.textContent=new Date(m.created_at).toLocaleTimeString(language==='ru'?'ru-RU':'en-US',{hour:'2-digit',minute:'2-digit'});if(m.sender_id===user.id){const receipt=receiptMap.get(m.id);const status=document.createElement('span');status.className='message-status'+(receipt?.read_at?' read':receipt?.delivered_at?' delivered':'');status.textContent=receipt?.delivered_at?'✓✓':'✓';status.setAttribute('aria-label',receipt?.read_at?'Прочитано':receipt?.delivered_at?'Доставлено':'Отправлено');tm.append(' ',status);}b.append(tm);box.append(b);}if(old)box.scrollTop=box.scrollHeight;refreshPeerPresence();}
 function beginReply(message){replyTarget=message;const bar=$('#replyBar');bar.classList.remove('hidden');$('#replyText').textContent=(message.sender_id===user.id?'Вы: ':'Ответ: ')+(message.body|| (message.message_type==='image'?'Фото':'Файл'));$('#messageInput').focus();}
 function clearReply(){replyTarget=null;$('#replyBar').classList.add('hidden');$('#replyText').textContent='';}
-function attachMessageLongPress(b,message){let timer=null,opened=false;const cancel=()=>{if(timer!==null){clearTimeout(timer);timer=null;}};const show=()=>{timer=null;opened=true;openReactionPicker(b,message.id);};b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.target.closest('button,a,input'))return;opened=false;cancel();timer=setTimeout(show,480);});['pointerup','pointercancel','pointerleave'].forEach(name=>b.addEventListener(name,cancel));b.addEventListener('contextmenu',e=>{e.preventDefault();cancel();show();});b.addEventListener('click',e=>{if(opened&&!e.target.closest('.reaction-picker')){e.preventDefault();e.stopPropagation();opened=false;}},true);}
-function openReactionPicker(b,messageId){document.querySelectorAll('.reaction-picker').forEach(el=>el.remove());const picker=document.createElement('div');picker.className='reaction-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Выбрать реакцию');for(const emoji of ['❤️','👍','😂','🔥','😮','😢','👎']){const button=document.createElement('button');button.type='button';button.textContent=emoji;button.setAttribute('aria-label','Реакция '+emoji);button.addEventListener('pointerdown',e=>e.stopPropagation());button.addEventListener('click',e=>{e.stopPropagation();picker.remove();setMessageReaction(messageId,emoji);});picker.append(button);}b.append(picker);}
+function attachMessageLongPress(b,message){
+ let timer=null,opened=false,startX=0,startY=0;
+ const cancel=()=>{if(timer!==null){clearTimeout(timer);timer=null;}};
+ const show=()=>{timer=null;opened=true;openMessageMenu(b,message);};
+ b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.target.closest('button,a,input'))return;opened=false;startX=e.clientX;startY=e.clientY;cancel();timer=setTimeout(show,480);});
+ b.addEventListener('pointermove',e=>{if(timer!==null&&(Math.abs(e.clientX-startX)>12||Math.abs(e.clientY-startY)>12))cancel();});
+ ['pointerup','pointercancel','pointerleave'].forEach(name=>b.addEventListener(name,cancel));
+ b.addEventListener('contextmenu',e=>{e.preventDefault();if(!opened)show();});
+ b.addEventListener('click',e=>{if(opened&&!e.target.closest('.message-context-menu')){e.preventDefault();e.stopPropagation();opened=false;}},true);
+}
+function closeMessageMenu(){document.querySelectorAll('.message-context-menu').forEach(el=>el.remove());}
+function openMessageMenu(b,message){
+ closeMessageMenu();
+ const menu=document.createElement('div');menu.className='message-context-menu';menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия с сообщением');
+ const reactions=document.createElement('div');reactions.className='context-reactions';
+ for(const emoji of ['❤️','👍','😂','🔥','😮','😢','👎']){const button=document.createElement('button');button.type='button';button.className='context-emoji';button.textContent=emoji;button.addEventListener('click',e=>{e.stopPropagation();closeMessageMenu();setMessageReaction(message.id,emoji);});reactions.append(button);}
+ menu.append(reactions);
+ const addAction=(icon,label,handler,extra='')=>{const button=document.createElement('button');button.type='button';button.className='context-action'+(extra?' '+extra:'');button.innerHTML='<span>'+icon+'</span><b>'+label+'</b>';button.addEventListener('click',e=>{e.stopPropagation();closeMessageMenu();handler();});menu.append(button);};
+ addAction('↩','Ответить',()=>beginReply(message));
+ addAction('📋','Копировать',()=>copyMessageText(message));
+ addAction('➦','Переслать',()=>forwardMessage(message));
+ if(message.sender_id===user.id)addAction('🗑','Удалить',()=>deleteMessage(message),'danger');
+ b.append(menu);
+}
+async function copyMessageText(message){
+ const value=message.body||message.file_name|| (message.message_type==='image'?'Фото':message.message_type==='audio'?'Голосовое сообщение':'Вложение');
+ try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);else{const area=document.createElement('textarea');area.value=value;document.body.append(area);area.select();document.execCommand('copy');area.remove();}msg('Скопировано.');}catch(e){alert('Не удалось скопировать текст.');}
+}
+async function forwardMessage(message){
+ const raw=(prompt('Введи NEON ID получателя (например, @username):')||'').trim();if(!raw)return;
+ const neonId=(raw.startsWith('@')?raw:'@'+raw).toLowerCase();
+ if(!/^@[a-z0-9_]{3,24}$/.test(neonId)){alert('Проверь NEON ID.');return;}
+ const {data:people,error:findError}=await db.rpc('neon_search_profiles',{p_prefix:neonId});
+ if(findError){alert('Не удалось найти получателя: '+findError.message);return;}
+ const target=(people||[]).find(p=>(p.neon_id||'').toLowerCase()===neonId);
+ if(!target){alert('Пользователь с таким NEON ID не найден или недоступен.');return;}
+ if(target.id===user.id){alert('Нельзя переслать сообщение самому себе.');return;}
+ const confirmed=confirm('Переслать сообщение пользователю '+(target.display_name||neonId)+'?');if(!confirmed)return;
+ const payload={sender_id:user.id,recipient_id:target.id,body:message.body||'',message_type:message.message_type||'text'};
+ if(message.message_type==='image'||message.message_type==='file'||message.message_type==='audio'){
+  try{
+   const {data:signed,error:signError}=await db.storage.from('neon-chat-files').createSignedUrl(message.file_path,300);
+   if(signError)throw signError;
+   const response=await fetch(signed.signedUrl);if(!response.ok)throw new Error('Не удалось скачать вложение.');
+   const blob=await response.blob();const oldName=message.file_name||'forwarded-file';const safe=oldName.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'file';const path=user.id+'/'+crypto.randomUUID()+'-'+safe;
+   const {error:uploadError}=await db.storage.from('neon-chat-files').upload(path,blob,{upsert:false,contentType:message.file_mime||blob.type||'application/octet-stream'});if(uploadError)throw uploadError;
+   Object.assign(payload,{file_path:path,file_name:oldName,file_mime:message.file_mime||blob.type,file_size:blob.size});
+  }catch(e){alert('Не удалось переслать вложение: '+(e.message||'ошибка'));return;}
+ }
+ if(message.message_type==='poll'){payload.body='Опрос: '+(message.body||'');payload.message_type='text';}
+ const {error}=await db.from('messages').insert(payload);
+ if(error){if(payload.file_path)await db.storage.from('neon-chat-files').remove([payload.file_path]);alert('Не удалось переслать: '+error.message);return;}
+ alert('Сообщение переслано.');
+}
+async function deleteMessage(message){
+ if(message.sender_id!==user.id)return;
+ if(!confirm('Удалить это сообщение у всех участников чата?'))return;
+ const {error}=await db.from('messages').delete().eq('id',message.id).eq('sender_id',user.id);
+ if(error){alert('Не удалось удалить сообщение: '+error.message);return;}
+ await loadMessages();
+}
 async function setMessageReaction(messageId,emoji){if(!user||!emoji)return;const {data:existing,error:lookupError}=await db.from('message_reactions').select('emoji').eq('message_id',messageId).eq('user_id',user.id).maybeSingle();if(lookupError){alert('Не удалось проверить реакцию: '+lookupError.message);return;}if(existing?.emoji===emoji){const {error}=await db.from('message_reactions').delete().eq('message_id',messageId).eq('user_id',user.id);if(error){alert('Не удалось убрать реакцию: '+error.message);return;}}else{const {error:delError}=await db.from('message_reactions').delete().eq('message_id',messageId).eq('user_id',user.id);if(delError){alert('Не удалось изменить реакцию: '+delError.message);return;}const {error}=await db.from('message_reactions').insert({message_id:messageId,user_id:user.id,emoji});if(error){alert('Не удалось поставить реакцию: '+error.message);return;}}await loadMessages();}
 async function toggleMessagePin(messageId,isPinned){const result=isPinned?await db.from('message_pins').delete().eq('message_id',messageId):await db.from('message_pins').insert({message_id:messageId,pinned_by:user.id});if(result.error){alert('Не удалось изменить закрепление: '+result.error.message);return;}await loadMessages();}
 function formatBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(1)+' MB';}
