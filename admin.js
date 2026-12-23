@@ -34,6 +34,8 @@ async function loadStats() {
       return;
     }
 
+    await loadReports();
+
     const cards = [
       ["Всего зарегистрировано", data.totalUsers],
       ["Новые за сегодня", data.today],
@@ -53,6 +55,17 @@ async function loadStats() {
     statsRequestInFlight = false;
     refreshButton.disabled = false;
   }
+}
+
+async function loadReports() {
+  const host=document.querySelector("#reportsList");
+  if(!host)return;
+  const {data,error}=await db.from("user_reports").select("id,reporter_id,reported_user_id,reason,details,message_id,status,created_at").order("created_at",{ascending:false}).limit(50);
+  if(error){host.textContent="Не удалось загрузить жалобы: "+error.message;return;}
+  if(!data?.length){host.textContent="Новых жалоб нет.";return;}
+  const labels={spam:"Спам",scam:"Мошенничество",harassment:"Оскорбления или угрозы",inappropriate:"Неприемлемый контент",other:"Другое"};
+  host.innerHTML=data.map(r=>'<article class="report-item"><b>'+labels[r.reason]+'</b><small>На пользователя: '+r.reported_user_id+'</small><small>Отправитель жалобы: '+r.reporter_id+'</small><small>'+new Date(r.created_at).toLocaleString("ru-RU")+' · '+r.status+'</small><p>'+String(r.details||"Без дополнительных сведений").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p>'+(r.status==="open"?'<button class="secondary" type="button" data-report-id="'+r.id+'">Отметить рассмотренной</button>':'')+'</article>').join("");
+  host.querySelectorAll("[data-report-id]").forEach(btn=>btn.addEventListener("click",async()=>{btn.disabled=true;const {error}=await db.from("user_reports").update({status:"reviewed"}).eq("id",btn.dataset.reportId);if(error){btn.disabled=false;alert("Не удалось обновить жалобу: "+error.message);return;}loadReports();}));
 }
 
 function startAutoRefresh() {
