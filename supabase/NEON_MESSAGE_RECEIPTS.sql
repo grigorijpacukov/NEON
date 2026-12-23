@@ -4,7 +4,7 @@ create table if not exists public.message_receipts (
   recipient_id uuid not null references auth.users(id) on delete cascade,
   delivered_at timestamptz not null default now(),
   read_at timestamptz,
-  primary key (message_id, recipient_id),
+  primary key (message_id, recipient_id)
 );
 alter table public.message_receipts enable row level security;
 drop policy if exists "Participants can read message receipts" on public.message_receipts;
