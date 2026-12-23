@@ -448,31 +448,77 @@ async function copyMessageText(message){
  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);else{const area=document.createElement('textarea');area.value=value;document.body.append(area);area.select();document.execCommand('copy');area.remove();}msg('Скопировано.');}catch(e){alert('Не удалось скопировать текст.');}
 }
 async function forwardMessage(message){
- const raw=(prompt('Введи NEON ID получателя (например, @username):')||'').trim();if(!raw)return;
- const neonId=(raw.startsWith('@')?raw:'@'+raw).toLowerCase();
- if(!/^@[a-z0-9_]{3,24}$/.test(neonId)){alert('Проверь NEON ID.');return;}
- const {data:people,error:findError}=await db.rpc('neon_search_profiles',{p_prefix:neonId});
- if(findError){alert('Не удалось найти получателя: '+findError.message);return;}
- const target=(people||[]).find(p=>(p.neon_id||'').toLowerCase()===neonId);
- if(!target){alert('Пользователь с таким NEON ID не найден или недоступен.');return;}
- if(target.id===user.id){alert('Нельзя переслать сообщение самому себе.');return;}
- const confirmed=confirm('Переслать сообщение пользователю '+(target.display_name||neonId)+'?');if(!confirmed)return;
- const payload={sender_id:user.id,recipient_id:target.id,body:message.body||'',message_type:message.message_type||'text'};
- if(message.message_type==='image'||message.message_type==='file'||message.message_type==='audio'){
-  try{
-   const {data:signed,error:signError}=await db.storage.from('neon-chat-files').createSignedUrl(message.file_path,300);
-   if(signError)throw signError;
-   const response=await fetch(signed.signedUrl);if(!response.ok)throw new Error('Не удалось скачать вложение.');
-   const blob=await response.blob();const oldName=message.file_name||'forwarded-file';const safe=oldName.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'file';const path=user.id+'/'+crypto.randomUUID()+'-'+safe;
-   const {error:uploadError}=await db.storage.from('neon-chat-files').upload(path,blob,{upsert:false,contentType:message.file_mime||blob.type||'application/octet-stream'});if(uploadError)throw uploadError;
-   Object.assign(payload,{file_path:path,file_name:oldName,file_mime:message.file_mime||blob.type,file_size:blob.size});
-  }catch(e){alert('Не удалось переслать вложение: '+(e.message||'ошибка'));return;}
+ if(!user||!message)return;
+ const existing=document.getElementById('forwardPicker');if(existing)existing.remove();
+ const modal=document.createElement('section');modal.id='forwardPicker';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Переслать сообщение');
+ modal.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(2,6,16,.82);backdrop-filter:blur(10px);display:flex;align-items:flex-end;justify-content:center;padding:12px';
+ const panel=document.createElement('div');panel.style.cssText='width:min(100%,520px);max-height:82dvh;display:flex;flex-direction:column;background:var(--panel,#101a2b);color:var(--text,#fff);border:1px solid #30415d;border-radius:22px;padding:16px;box-shadow:0 20px 70px #0009';
+ const title=document.createElement('h3');title.textContent='Переслать сообщение';title.style.cssText='margin:0 0 12px;font-size:18px';
+ const preview=document.createElement('div');preview.textContent=message.body||message.file_name||(message.message_type==='image'?'📷 Фото':'📎 Вложение');preview.style.cssText='padding:10px 12px;margin-bottom:12px;border-radius:12px;background:#17263b;color:#b9c9df;font-size:13px;overflow-wrap:anywhere;max-height:56px;overflow:hidden';
+ const tabs=document.createElement('div');tabs.style.cssText='display:flex;gap:8px;margin-bottom:10px';
+ const makeTab=(label)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='flex:1;padding:10px;border:1px solid #31445f;border-radius:12px;background:#17263b;color:#dcecff;font-weight:700';return b;};
+ const chatsTab=makeTab('Чаты'),friendsTab=makeTab('Друзья');tabs.append(chatsTab,friendsTab);
+ const search=document.createElement('input');search.type='search';search.placeholder='Поиск по имени или NEON ID';search.style.cssText='width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #31445f;background:#0b1423;color:white;margin-bottom:10px;font:inherit';
+ const list=document.createElement('div');list.style.cssText='overflow:auto;min-height:120px;max-height:42dvh;display:flex;flex-direction:column;gap:6px;padding:2px';
+ const footer=document.createElement('div');footer.style.cssText='display:flex;gap:8px;margin-top:12px';
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Отмена';cancel.style.cssText='flex:1;padding:12px;border-radius:12px;background:#1a2940;color:white;border:1px solid #354763';
+ const send=document.createElement('button');send.type='button';send.textContent='Переслать';send.disabled=true;send.style.cssText='flex:1;padding:12px;border-radius:12px;background:linear-gradient(110deg,#00cde9,#9b5cff);color:#07111d;border:0;font-weight:800;opacity:.5';
+ footer.append(cancel,send);panel.append(title,preview,tabs,search,list,footer);modal.append(panel);document.body.append(modal);
+ const selected=new Map();let mode='chats',peopleById=new Map(),busy=false;
+ const close=()=>modal.remove();cancel.onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close();});
+ const setMode=next=>{mode=next;chatsTab.style.background=mode==='chats'?'#07516a':'#17263b';friendsTab.style.background=mode==='friends'?'#07516a':'#17263b';render();};
+ chatsTab.onclick=()=>setMode('chats');friendsTab.onclick=()=>setMode('friends');
+ const updateSend=()=>{send.disabled=selected.size===0||busy;send.style.opacity=send.disabled?'.5':'1';send.textContent=selected.size?'Переслать ('+selected.size+')':'Переслать';};
+ function render(){
+  list.innerHTML='';const q=search.value.trim().toLowerCase();
+  const values=[...peopleById.values()].filter(p=>(mode==='friends'?p.isFriend:p.hasChat)&&((p.display_name||p.neon_id||'').toLowerCase().includes(q)||(p.neon_id||'').toLowerCase().includes(q)));
+  if(!values.length){const empty=document.createElement('p');empty.textContent=mode==='friends'?'В списке пока нет друзей.':'Пока нет активных чатов.';empty.style.cssText='text-align:center;color:#91a2ba;padding:22px 8px';list.append(empty);return;}
+  for(const p of values){
+   const row=document.createElement('button');row.type='button';row.style.cssText='display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid '+(selected.has(p.id)?'#00d9f5':'#263750')+';border-radius:13px;background:'+(selected.has(p.id)?'#103044':'#111d30')+';color:white';
+   const avatar=document.createElement('span');avatar.textContent=(p.display_name||p.neon_id||'N').trim().charAt(0).toUpperCase();avatar.style.cssText='width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#253b59;color:#42e7ff;font-weight:800;flex:none';
+   const info=document.createElement('span');info.style.cssText='flex:1;min-width:0';const name=document.createElement('b');name.textContent=p.display_name||p.neon_id||'NEON';const id=document.createElement('small');id.textContent=p.neon_id||'';id.style.cssText='display:block;color:#9aabc1;margin-top:3px';info.append(name,id);
+   const check=document.createElement('span');check.textContent=selected.has(p.id)?'✓':'○';check.style.cssText='font-size:20px;color:#39e5ff';row.append(avatar,info,check);
+   row.onclick=()=>{if(selected.has(p.id))selected.delete(p.id);else selected.set(p.id,p);render();updateSend();};list.append(row);
+  }
  }
- if(message.message_type==='poll'){payload.body='Опрос: '+(message.body||'');payload.message_type='text';}
- const {error}=await db.from('messages').insert(payload);
- if(error){if(payload.file_path)await db.storage.from('neon-chat-files').remove([payload.file_path]);alert('Не удалось переслать: '+error.message);return;}
- alert('Сообщение переслано.');
+ search.oninput=render;
+ send.onclick=async()=>{
+  if(busy||!selected.size)return;busy=true;updateSend();send.textContent='Отправляем…';
+  const targets=[...selected.values()];let sent=0,failures=[];
+  for(const target of targets){
+   const payload={sender_id:user.id,recipient_id:target.id,body:message.body||'',message_type:message.message_type||'text'};
+   if(message.message_type==='image'||message.message_type==='file'||message.message_type==='audio'){
+    try{
+     if(!message.file_path)throw new Error('У вложения отсутствует путь к файлу.');
+     const {data:signed,error:signError}=await db.storage.from('neon-chat-files').createSignedUrl(message.file_path,300);if(signError)throw signError;
+     const response=await fetch(signed.signedUrl);if(!response.ok)throw new Error('Не удалось скачать вложение.');
+     const blob=await response.blob();const oldName=message.file_name||'forwarded-file';const safe=oldName.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'file';const path=user.id+'/'+crypto.randomUUID()+'-'+safe;
+     const {error:uploadError}=await db.storage.from('neon-chat-files').upload(path,blob,{upsert:false,contentType:message.file_mime||blob.type||'application/octet-stream'});if(uploadError)throw uploadError;
+     Object.assign(payload,{file_path:path,file_name:oldName,file_mime:message.file_mime||blob.type,file_size:blob.size});
+    }catch(e){failures.push((target.display_name||target.neon_id)+': '+(e.message||'ошибка вложения'));continue;}
+   }
+   if(message.message_type==='poll'){payload.body='Опрос: '+(message.body||'');payload.message_type='text';}
+   const {error}=await db.from('messages').insert(payload);
+   if(error){if(payload.file_path)await db.storage.from('neon-chat-files').remove([payload.file_path]);failures.push((target.display_name||target.neon_id)+': '+error.message);continue;}
+   sent++;
+  }
+  close();
+  if(failures.length)alert('Переслано: '+sent+' из '+targets.length+'. Ошибки:\n'+failures.join('\n'));
+  else alert('Сообщение переслано '+sent+' получателям.');
+ };
+ try{
+  const {data:rows,error}=await db.from('messages').select('sender_id,recipient_id,created_at').or('sender_id.eq.'+user.id+',recipient_id.eq.'+user.id).order('created_at',{ascending:false}).limit(500);
+  if(error)throw error;
+  const chatIds=new Set();for(const row of rows||[]){const id=row.sender_id===user.id?row.recipient_id:row.sender_id;if(id&&id!==user.id)chatIds.add(id);}
+  const {data:contactRows,error:contactError}=await db.from('contacts').select('contact_id').eq('user_id',user.id);
+  if(contactError)throw contactError;
+  const friendIds=new Set((contactRows||[]).map(x=>x.contact_id).filter(id=>id&&id!==user.id));
+  const allIds=[...new Set([...chatIds,...friendIds])];
+  if(allIds.length){const {data:people,error:peopleError}=await db.rpc('neon_get_public_profiles',{p_user_ids:allIds});if(peopleError)throw peopleError;for(const p of people||[])peopleById.set(p.id,{...p,hasChat:chatIds.has(p.id),isFriend:friendIds.has(p.id)});}
+  setMode('chats');updateSend();
+ }catch(e){list.innerHTML='';const error=document.createElement('p');error.textContent='Не удалось загрузить список получателей: '+(e.message||'ошибка');error.style.cssText='color:#ff9b9b;padding:16px';list.append(error);send.disabled=true;}
 }
+
 async function deleteMessage(message){
  if(message.sender_id!==user.id)return;
  if(!confirm('Удалить это сообщение у всех участников чата?'))return;
