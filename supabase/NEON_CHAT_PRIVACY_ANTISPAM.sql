@@ -37,6 +37,7 @@ create policy "Users submit own reports" on public.user_reports for insert to au
 with check (
   reporter_id = (select auth.uid())
   and reported_user_id <> (select auth.uid())
+  and status = 'open'
   and (message_id is null or exists (
     select 1 from public.messages m
     where m.id = message_id
@@ -55,6 +56,7 @@ grant insert on public.user_reports to authenticated;
 grant select, update on public.user_reports to authenticated;
 grant all on public.user_reports to service_role;
 create index if not exists user_reports_status_created_idx on public.user_reports(status, created_at desc);
+create unique index if not exists user_reports_one_open_per_target_idx on public.user_reports(reporter_id, reported_user_id) where status = 'open';
 
 -- Replace the permissive message insert policy with one that also enforces blocks.
 drop policy if exists "Users send valid messages as themselves" on public.messages;
@@ -146,3 +148,48 @@ for each row execute function public.neon_guard_message_send();
 
 create index if not exists messages_sender_created_idx on public.messages(sender_id, created_at desc);
 create index if not exists messages_recipient_created_idx on public.messages(recipient_id, created_at desc);
+
+
+-- A sender may change only the body and edited timestamp of their own text message.
+create or replace function public.neon_guard_message_edit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    return new;
+  end if;
+  if v_uid <> old.sender_id then
+    raise exception using errcode = '42501', message = 'NEON_MESSAGE_EDIT_FORBIDDEN';
+  end if;
+  if old.message_type <> 'text' or old.file_path is not null then
+    raise exception using errcode = '42501', message = 'NEON_MESSAGE_NOT_EDITABLE';
+  end if;
+  if new.sender_id is distinct from old.sender_id
+     or new.recipient_id is distinct from old.recipient_id
+     or new.created_at is distinct from old.created_at
+     or new.message_type is distinct from old.message_type
+     or new.file_path is distinct from old.file_path
+     or new.file_name is distinct from old.file_name
+     or new.file_mime is distinct from old.file_mime
+     or new.file_size is distinct from old.file_size
+     or new.reply_to_id is distinct from old.reply_to_id
+     or new.expires_at is distinct from old.expires_at then
+    raise exception using errcode = '42501', message = 'NEON_MESSAGE_IMMUTABLE_FIELDS';
+  end if;
+  if char_length(coalesce(new.body,'')) > 5000 then
+    raise exception using errcode = '22001', message = 'NEON_MESSAGE_TOO_LONG';
+  end if;
+  new.edited_at := clock_timestamp();
+  return new;
+end;
+$function$;
+revoke all on function public.neon_guard_message_edit() from public, anon, authenticated;
+drop trigger if exists neon_guard_message_edit on public.messages;
+create trigger neon_guard_message_edit
+before update on public.messages
+for each row execute function public.neon_guard_message_edit();
