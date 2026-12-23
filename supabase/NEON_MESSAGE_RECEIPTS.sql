@@ -5,7 +5,6 @@ create table if not exists public.message_receipts (
   delivered_at timestamptz not null default now(),
   read_at timestamptz,
   primary key (message_id, recipient_id),
-  constraint message_receipts_read_after_delivery check (read_at is null or read_at >= delivered_at)
 );
 alter table public.message_receipts enable row level security;
 drop policy if exists "Participants can read message receipts" on public.message_receipts;
