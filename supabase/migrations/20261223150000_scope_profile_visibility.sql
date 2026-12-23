@@ -104,9 +104,4 @@ $$;
 revoke all on function public.neon_search_profiles(text) from public;
 grant execute on function public.neon_search_profiles(text) to authenticated;
 
-drop policy if exists "Profiles visible to authenticated" on public.profiles;
-create policy "Profiles visible to related users"
-on public.profiles
-for select
-to authenticated
-using (public.neon_can_view_profile(id));
+-- RLS is tightened in a separate follow-up migration after the client RPC rollout.
