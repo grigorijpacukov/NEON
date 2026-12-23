@@ -57,10 +57,14 @@ async function enableNotifications(){
     alert('На iPhone сначала добавь NEON на экран «Домой» через Safari: Поделиться → На экран Домой. Затем открой NEON с иконки и включи уведомления.');
     return;
   }
-  if(!vapidPublicKey){alert('NEON ещё подключает сервер уведомлений. Перезагрузи приложение и повтори попытку.');return;}
   const permission=await Notification.requestPermission();
   if(permission!=='granted'){notificationEnabled=false;safeStorage.setItem('neon-notifications','off');alert('Разрешение на уведомления не выдано.');return;}
   try{
+    if(!vapidPublicKey){
+      const {data:config,error:configError}=await db.functions.invoke('push-register',{body:{action:'config'}});
+      if(configError||!config?.publicKey)throw configError||new Error('VAPID public key is missing');
+      vapidPublicKey=config.publicKey;
+    }
     const registration=await navigator.serviceWorker.ready;
     let subscription=await registration.pushManager.getSubscription();
     if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(vapidPublicKey)});
