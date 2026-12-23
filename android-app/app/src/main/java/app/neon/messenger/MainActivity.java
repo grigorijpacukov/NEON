@@ -56,7 +56,30 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
-        if(state==null) webView.loadUrl("https://neon-red-kappa.vercel.app/"); else webView.restoreState(state);
+        if(state==null) {
+            Uri launchUri = getNeonLaunchUri(getIntent());
+            webView.loadUrl(launchUri != null ? launchUri.toString() : "https://neon-red-kappa.vercel.app/");
+        } else {
+            webView.restoreState(state);
+        }
+    }
+
+    private Uri getNeonLaunchUri(Intent intent) {
+        Uri uri = intent != null ? intent.getData() : null;
+        if (uri == null) return null;
+        if ("https".equalsIgnoreCase(uri.getScheme())
+                && "neon-red-kappa.vercel.app".equalsIgnoreCase(uri.getHost())
+                && (uri.getQueryParameter("neon") != null || "/".equals(uri.getPath()))) {
+            return uri;
+        }
+        return null;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        Uri uri = getNeonLaunchUri(intent);
+        if (webView != null && uri != null) webView.loadUrl(uri.toString());
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
