@@ -5,6 +5,13 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const ADMIN_USER_ID = "02d25657-e83a-4064-8a08-a11bc214f732";
 const $ = s => document.querySelector(s);
 const safeStorage={getItem(key){try{return window.localStorage.getItem(key);}catch(_){return null;}},setItem(key,value){try{window.localStorage.setItem(key,value);}catch(_){}}};
+let pendingNeonId = (() => {
+ try {
+  const raw = new URLSearchParams(window.location.search).get('neon') || '';
+  const id = raw.trim().replace(/^@/, '').toLowerCase();
+  return /^[a-z0-9_]{2,24}$/.test(id) ? '@' + id : null;
+ } catch (_) { return null; }
+})();
 let user=null, profile=null, peer=null, currentScreen='home', poller=null, realtimeChannel=null, realtimeReady=false, presenceChannel=null, presenceReady=false, presenceState={}, heartbeat=null, typingTimer=null, typingStopTimer=null, contacts=[], savedContactIds=new Set(), language=safeStorage.getItem('neon-language')==='en'?'en':'ru';
 let notificationEnabled=safeStorage.getItem('neon-notifications')==='on';
 let vapidPublicKey=null;
@@ -209,7 +216,22 @@ async function checkNeonUpdate(){
   }catch(error){console.debug('NEON update check failed:',error);}
 }
 
-async function enter(u){user=u;checkNeonUpdate();$('#adminLink').classList.toggle('hidden',u.id!==ADMIN_USER_ID);try{profile=await withTimeout(getProfile(u),12000,'Сервер профиля отвечает слишком долго. Проверь интернет и попробуй войти ещё раз.');}catch(e){console.error('NEON profile bootstrap failed',e);showAuth('login');msg('Не удалось загрузить профиль. Проверь интернет и нажми «Войти» ещё раз. Ошибка: '+e.message);return;}try{const {data:pushConfig,error:pushConfigError}=await db.functions.invoke('push-register',{body:{action:'config'}});vapidPublicKey=!pushConfigError?pushConfig?.publicKey||null:null;}catch(e){vapidPublicKey=null;console.debug('Push config unavailable',e);}$('#profileName').textContent=profile.display_name||'NEON';$('#profileNeonId').textContent=profile.neon_id||'';$('#profileEmail').textContent=u.email||'';$('#phoneNumber').value='';$('#phoneDiscoverable').checked=true;$('#profileStatus').textContent=profile.status_text||'';$('#editName').value=profile.display_name||'';$('#editStatus').value=profile.status_text||'';paintAvatar($('#profileAvatar'),profile);$('#auth').classList.add('hidden');$('#mainApp').classList.remove('hidden');window.__neonReady=true;applyLanguage();screen('home');await loadChats();await loadStories();await loadSavedContacts();startRealtime();startPresence();$('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');withTimeout(db.rpc('neon_get_my_phone'),10000,'timeout').then(({data,error})=>{if(error)throw error;$('#phoneNumber').value=data?.[0]?.phone_e164||'';$('#phoneDiscoverable').checked=data?.[0]?.discoverable??true;}).catch(e=>console.warn('Optional phone profile data unavailable:',e));}
+async function openPendingNeonProfile(){
+ if(!user||!pendingNeonId)return;
+ const requested=pendingNeonId;
+ pendingNeonId=null;
+ try{
+  const {data,error}=await db.rpc('neon_search_profiles',{p_prefix:requested});
+  if(error)throw error;
+  const person=(data||[]).find(p=>String(p.neon_id||'').toLowerCase()===requested.toLowerCase());
+  if(!person){alert('Пользователь '+requested+' не найден в NEON. Проверь QR-код.');return;}
+  showContact(person);
+ }catch(error){
+  console.error('NEON QR deep link failed:',error);
+  alert('Не удалось открыть профиль из QR-кода. Проверь подключение и попробуй ещё раз.');
+ }
+}
+async function enter(u){user=u;checkNeonUpdate();$('#adminLink').classList.toggle('hidden',u.id!==ADMIN_USER_ID);try{profile=await withTimeout(getProfile(u),12000,'Сервер профиля отвечает слишком долго. Проверь интернет и попробуй войти ещё раз.');}catch(e){console.error('NEON profile bootstrap failed',e);showAuth('login');msg('Не удалось загрузить профиль. Проверь интернет и нажми «Войти» ещё раз. Ошибка: '+e.message);return;}try{const {data:pushConfig,error:pushConfigError}=await db.functions.invoke('push-register',{body:{action:'config'}});vapidPublicKey=!pushConfigError?pushConfig?.publicKey||null:null;}catch(e){vapidPublicKey=null;console.debug('Push config unavailable',e);}$('#profileName').textContent=profile.display_name||'NEON';$('#profileNeonId').textContent=profile.neon_id||'';$('#profileEmail').textContent=u.email||'';$('#phoneNumber').value='';$('#phoneDiscoverable').checked=true;$('#profileStatus').textContent=profile.status_text||'';$('#editName').value=profile.display_name||'';$('#editStatus').value=profile.status_text||'';paintAvatar($('#profileAvatar'),profile);$('#auth').classList.add('hidden');$('#mainApp').classList.remove('hidden');window.__neonReady=true;applyLanguage();screen('home');await loadChats();await loadStories();await loadSavedContacts();await openPendingNeonProfile();startRealtime();startPresence();$('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');withTimeout(db.rpc('neon_get_my_phone'),10000,'timeout').then(({data,error})=>{if(error)throw error;$('#phoneNumber').value=data?.[0]?.phone_e164||'';$('#phoneDiscoverable').checked=data?.[0]?.discoverable??true;}).catch(e=>console.warn('Optional phone profile data unavailable:',e));}
 function startPolling(){if(poller)return;poller=setInterval(()=>{if(peer)loadMessages();else if(user){loadChats();loadStories();}},5000);}
 async function stopRealtime(){realtimeReady=false;if(realtimeChannel){const channel=realtimeChannel;realtimeChannel=null;try{await db.removeChannel(channel);}catch(e){console.warn('Realtime cleanup:',e);}}}
 function startRealtime(){if(!user)return;stopRealtime().finally(()=>{if(!user)return;realtimeChannel=db.channel('neon-messages-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'sender_id=eq.'+user.id},payload=>onMessageChange(payload)).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'recipient_id=eq.'+user.id},payload=>onMessageChange(payload)).on('postgres_changes',{event:'*',schema:'public',table:'message_reactions'},()=>{if(peer)loadMessages();}).on('postgres_changes',{event:'*',schema:'public',table:'message_pins'},()=>{if(peer)loadMessages();}).on('postgres_changes',{event:'*',schema:'public',table:'stories'},()=>loadStories()).subscribe(status=>{if(status==='SUBSCRIBED'){realtimeReady=true;if(poller){clearInterval(poller);poller=null;}}else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){realtimeReady=false;startPolling();}});setTimeout(()=>{if(!realtimeReady)startPolling();},7000);});}
@@ -335,7 +357,7 @@ function showProfileQR(){
   host.innerHTML='';
   viewer.classList.remove('hidden');
   document.body.classList.add('qr-open');
-  const render=()=>{host.innerHTML='';new QRCode(host,{text:value,width:220,height:220,colorDark:'#070a12',colorLight:'#ffffff'});};
+  const render=()=>{host.innerHTML='';new QRCode(host,{text:new URL('/?neon='+encodeURIComponent(value),window.location.origin).toString(),width:220,height:220,colorDark:'#070a12',colorLight:'#ffffff'});};
   if(window.QRCode){render();return;}
   const existing=document.querySelector('script[data-neon-qrcode]');
   if(existing){existing.addEventListener('load',render,{once:true});existing.addEventListener('error',()=>{host.textContent='Не удалось загрузить QR-код. Проверь интернет.';},{once:true});return;}
