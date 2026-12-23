@@ -148,7 +148,38 @@ declare
   v_uid uuid := (select auth.uid());
 begin
   if v_uid is null then raise exception 'Authentication required' using errcode = '42501'; end if;
-  if p_phone !~ '^\\+[1-9][0-9]{7,14}$' then
+  if p_phone !~ '^[+][1-9][0-9]{7,14} then
+    raise exception 'Enter a full phone number in international format';
+  end if;
+
+  delete from public.phone_search_limits
+    where searched_at < now() - interval '1 day';
+  if (
+    select count(*) from public.phone_search_limits l
+    where l.user_id = v_uid and l.searched_at > now() - interval '1 minute'
+  ) >= 15 then
+    raise exception 'Too many searches. Try again in a minute';
+  end if;
+  insert into public.phone_search_limits(user_id) values (v_uid);
+
+  return query
+    select p.id, p.display_name, p.neon_id,
+      case when neon_private.can_view_profile_field(p.id, pp.avatar_visibility) then p.avatar_url else null end,
+      case when neon_private.can_view_profile_field(p.id, pp.last_seen_visibility) then pp.last_seen_at else null end,
+      neon_private.can_view_profile_field(p.id, pp.last_seen_visibility)
+    from public.phone_directory d
+    join public.profiles p on p.id = d.user_id
+    left join public.profile_private pp on pp.user_id = p.id
+    where d.phone_e164 = p_phone and d.discoverable = true and d.user_id <> v_uid
+    limit 1;
+end;
+$function$;
+revoke all on function public.neon_find_by_phone(text) from public, anon;
+grant execute on function public.neon_find_by_phone(text) to authenticated;
+
+notify pgrst, 'reload schema';
+commit;
+ then
     raise exception 'Enter a full phone number in international format';
   end if;
 
