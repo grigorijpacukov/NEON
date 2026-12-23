@@ -240,8 +240,6 @@ async function recordIncomingReceipts(messages,markRead=false){
  const ids=[...new Set(messages.filter(m=>m&&m.recipient_id===user.id&&m.sender_id!==user.id).map(m=>m.id).filter(Boolean))];
  if(!ids.length)return;
  const now=new Date().toISOString();
- const {error:deliveryError}=await db.from('message_receipts').update({delivered_at:now}).eq('recipient_id',user.id).in('message_id',ids).is('delivered_at',null);
- if(deliveryError)console.warn('Message delivery receipt:',deliveryError.message);
  if(markRead){
   const {error:readError}=await db.from('message_receipts').update({read_at:now}).eq('recipient_id',user.id).in('message_id',ids);
   if(readError)console.warn('Message read receipt:',readError.message);
