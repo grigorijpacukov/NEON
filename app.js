@@ -244,7 +244,7 @@ async function recordIncomingReceipts(messages,markRead=false){
   const {error:readError}=await db.from('message_receipts').update({read_at:now}).eq('recipient_id',user.id).in('message_id',ids);
   if(readError)console.warn('Message read receipt:',readError.message);
  }
- const rows=ids.map(message_id=>({message_id,recipient_id:user.id,delivered_at:now,...(markRead?{read_at:now}:{})}));
+ const rows=ids.map(message_id=>({message_id,recipient_id:user.id,...(markRead?{read_at:now}:{})}));
  const {error:insertError}=await db.from('message_receipts').upsert(rows,{onConflict:'message_id,recipient_id',ignoreDuplicates:true});
  if(insertError)console.warn('Message receipt insert:',insertError.message);
 }
