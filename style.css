@@ -250,3 +250,17 @@ body[data-app-theme="light"] .message-status.read{color:#087eae;text-shadow:none
 body[data-app-theme="light"] .reaction-picker{background:#fff;border-color:#cbd7e6;box-shadow:0 10px 32px #24364a33;}
 
 .privacy-panel{margin:18px 0;padding:16px;text-align:left;background:#0d1523;border:1px solid #293955;border-radius:18px}.privacy-panel h3{margin:0 0 7px;font-size:16px;color:#31e7ff}.privacy-panel .muted{margin:0 0 12px}.privacy-panel label{display:block;margin:12px 0;color:#dce7f7;font-size:13px}.privacy-panel label span{display:block;margin-bottom:7px}.privacy-panel select{width:100%;padding:12px;border:1px solid #334760;border-radius:11px;background:#111a2a;color:#fff;font:inherit}.privacy-panel button{margin-top:8px}
+
+.message-context-menu{position:absolute;z-index:60;left:0;top:-8px;transform:translateY(-100%);width:min(270px,calc(100vw - 42px));padding:8px;border:1px solid #40516b;border-radius:16px;background:#101827;box-shadow:0 14px 38px #000b;display:grid;grid-template-columns:1fr 1fr;gap:5px;white-space:normal}
+.bubble.mine .message-context-menu{left:auto;right:0}
+.context-reactions{grid-column:1/-1;display:flex;justify-content:space-between;gap:2px;padding:3px 2px 8px;border-bottom:1px solid #ffffff20;margin-bottom:3px}
+.context-emoji{width:32px;height:34px;border-radius:9px;background:transparent;font-size:21px}
+.context-emoji:active{background:#ffffff20;transform:scale(1.08)}
+.context-action{display:flex;align-items:center;gap:8px;text-align:left;padding:9px 8px;border-radius:9px;background:#19263a;color:#eaf2ff;font-size:12px}
+.context-action span{font-size:16px;width:19px;text-align:center}
+.context-action b{font-weight:600}
+.context-action:active{background:#263b57}
+.context-action.danger{color:#ff8291}
+body[data-app-theme="light"] .message-context-menu{background:#fff;border-color:#cbd7e6;box-shadow:0 14px 38px #24364a44}
+body[data-app-theme="light"] .context-action{background:#edf3fa;color:#25344a}
+body[data-app-theme="light"] .context-action.danger{color:#c62845}
