@@ -89,3 +89,20 @@ body.neon-keyboard-open #conversation .messages{padding-bottom:10px}
  #profile .heading{margin-top:19px}
  #profile .profile-card{margin:0 auto 20px}
 }
+
+
+/* Chats and Contacts: fixed app chrome, independently scrollable screen content on mobile. */
+@media(max-width:700px){
+ #home.screen,#contacts.screen{
+  position:fixed;top:calc(var(--neon-vv-top,0px) + 82px + env(safe-area-inset-top));
+  left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));
+  width:min(100%,900px);height:auto;min-height:0;max-height:none;
+  margin:0 auto;padding:0 16px 28px;
+  overflow-x:hidden;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  touch-action:pan-y;
+  background:var(--n-bg,#08070d);z-index:30;
+ }
+ #home .heading,#contacts .heading{margin-top:19px}
+ #home .chat-list,#contacts .chat-list{padding-bottom:20px}
+}
