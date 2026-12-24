@@ -300,3 +300,11 @@ body[data-app-theme="light"] .media-gallery-header>button,body[data-app-theme="l
 body[data-app-theme="light"] .media-gallery-tabs button.active{background:#ead8fa;border-color:#a855ff;color:#642b91}
 body[data-app-theme="light"] .media-gallery-file-icon{background:#eadcf5}
 @media(min-width:700px){.media-gallery{align-items:center;padding:24px}.media-gallery-card{height:min(88dvh,900px);border:1px solid #432957;border-radius:22px;overflow:hidden}}
+
+/* Compact horizontal contact header matching the original NEON chat layout */
+.chat-head{display:flex;align-items:center;gap:12px;width:100%}
+.peer-profile-trigger{appearance:none;-webkit-appearance:none;display:flex;flex:1 1 auto;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-width:0;margin:0;padding:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:inherit;text-align:left}
+.peer-profile-trigger .avatar{flex:0 0 48px;width:48px;height:48px;margin:0}
+.peer-profile-trigger .peer{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;text-align:left}
+.peer-profile-trigger .peer b{display:block;max-width:100%;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peer-profile-trigger .peer small{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
