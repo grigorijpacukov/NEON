@@ -415,7 +415,7 @@ async function reportPeer(){
 $('#blockContactBtn').onclick=togglePeerBlock;
 $('#reportContactBtn').onclick=reportPeer;
 function showContact(p){peer=p;peerBlockedByMe=blockedUserIds.has(p.id);updateBlockButton();$('#toggleContact').textContent=savedContactIds.has(p.id)?t('removeContact'):t('addContact');$('#detailName').textContent=p.display_name||'NEON';$('#detailId').textContent=p.neon_id||'';$('#detailNameLarge').textContent=p.display_name||'NEON';$('#detailIdLarge').textContent=p.neon_id;$('#detailStatus').textContent=p.status_text||'';paintAvatar($('#detailAvatarLarge'),p);screen('contactDetail');refreshPeerPresence();}
-async function openPeer(p){peer=p;peerBlockedByMe=blockedUserIds.has(p.id);$('#peerName').textContent=p.display_name||p.neon_id||'NEON';paintAvatar($('#peerAvatar'),p);screen('conversation');$('#conversation').dataset.theme=safeStorage.getItem('neon-theme-'+peer.id)||'default';refreshPeerPresence();await loadMessages();if(!realtimeReady)startPolling();}
+async function openPeer(p){peer=p;peerBlockedByMe=blockedUserIds.has(p.id);$('#peerName').textContent=p.display_name||p.neon_id||'NEON';paintAvatar($('#peerAvatar'),p);screen('conversation');$('#conversation').dataset.theme=safeStorage.getItem('neon-theme-'+peer.id)||'default';refreshPeerPresence();await loadMessages();requestAnimationFrame(()=>{const box=$('#messages');if(box)box.scrollTop=box.scrollHeight;});if(!realtimeReady)startPolling();}
 function peerIsOnline(id){return Object.values(presenceState||{}).flat().some(x=>x.user_id===id);}
 function refreshPeerPresence(){if(!peer)return;const el=$('#peerPresence');const detail=$('#detailPresence');if(peer.can_view_presence===false){const hidden=language==='ru'?'Статус скрыт':'Status hidden';el.textContent=hidden;el.classList.remove('online');if(detail){detail.textContent=hidden;detail.classList.remove('online');}return;}const online=peerIsOnline(peer.id);if(online){el.textContent=language==='ru'?'в сети':'online';el.classList.add('online');if(detail){detail.textContent=language==='ru'?'● В сети':'● Online';detail.classList.add('online');}}else{const stamp=peer.last_seen_at?new Date(peer.last_seen_at):null;const label=stamp?(language==='ru'?'Был(а) в сети: ':'Last seen: ')+stamp.toLocaleString(language==='ru'?'ru-RU':'en-US',{dateStyle:'short',timeStyle:'short'}):(language==='ru'?'Не в сети':'Offline');el.textContent=label;el.classList.remove('online');if(detail){detail.textContent=label;detail.classList.remove('online');}}}
 async function startPresence(){if(!user)return; if(presenceChannel){try{await db.removeChannel(presenceChannel);}catch(_){}}presenceReady=false;presenceChannel=db.channel('neon-global-presence',{config:{presence:{key:user.id}}}).on('presence',{event:'sync'},()=>{presenceState=presenceChannel.presenceState();refreshPeerPresence();}).on('broadcast',{event:'typing'},({payload})=>{if(payload?.to===user.id&&peer?.id===payload.from){$('#peerPresence').textContent=language==='ru'?'печатает…':'typing…';$('#peerPresence').classList.add('online');clearTimeout(typingStopTimer);typingStopTimer=setTimeout(refreshPeerPresence,2500);}}).subscribe(async status=>{if(status==='SUBSCRIBED'){presenceReady=true;await presenceChannel.track({user_id:user.id,display_name:profile?.display_name||'NEON',online_at:new Date().toISOString()});presenceState=presenceChannel.presenceState();refreshPeerPresence();}});if(heartbeat)clearInterval(heartbeat);heartbeat=setInterval(async()=>{if(!user)return;await db.from('profile_private').update({last_seen_at:new Date().toISOString()}).eq('user_id',user.id);},60000);await db.from('profile_private').update({last_seen_at:new Date().toISOString()}).eq('user_id',user.id);}
@@ -648,3 +648,29 @@ applyLanguage();
 applyAppTheme();
 document.addEventListener('visibilitychange',()=>{if(!user)return;if(document.visibilityState==='hidden')db.from('profile_private').update({last_seen_at:new Date().toISOString()}).eq('user_id',user.id);else if(peer&&currentScreen==='conversation')loadMessages();});
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+
+/* iOS Safari keyboard handling: track the visual viewport, not the layout viewport. */
+(function initNeonVisualViewport(){
+ const root=document.documentElement;
+ const update=()=>{
+  const vv=window.visualViewport;
+  const height=vv?vv.height:window.innerHeight;
+  const top=vv?vv.offsetTop:0;
+  root.style.setProperty('--neon-vh',Math.max(1,Math.round(height))+'px');
+  root.style.setProperty('--neon-vv-top',Math.max(0,Math.round(top))+'px');
+  const keyboardOpen=!!vv&&(window.innerHeight-vv.height)>120;
+  document.body.classList.toggle('neon-keyboard-open',keyboardOpen);
+ };
+ update();
+ window.addEventListener('resize',update,{passive:true});
+ window.visualViewport?.addEventListener('resize',update,{passive:true});
+ window.visualViewport?.addEventListener('scroll',update,{passive:true});
+ document.addEventListener('focusin',event=>{
+  if(event.target?.id==='messageInput'){
+   update();
+   requestAnimationFrame(()=>{const box=document.querySelector('#messages');if(box)box.scrollTop=box.scrollHeight;});
+  }
+ });
+ document.addEventListener('focusout',()=>setTimeout(update,80));
+})();
