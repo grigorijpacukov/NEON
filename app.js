@@ -570,6 +570,24 @@ $('#savePrivacyBtn').onclick=async()=>{if(!user)return;const btn=$('#savePrivacy
 $('#profileForm').onsubmit=async e=>{e.preventDefault();if(!user)return;const btn=$('#profileForm button[type=submit]');btn.disabled=true;try{const display_name=$('#editName').value.trim(),status_text=$('#editStatus').value.trim();if(!display_name)throw new Error(language==='ru'?'Имя не может быть пустым.':'Name cannot be empty.');const rawPhone=$('#phoneNumber').value.trim(),normalizedPhone=rawPhone?rawPhone.replace(/[\s().-]/g,''):'';if(normalizedPhone&&!/^\+[1-9][0-9]{7,14}$/.test(normalizedPhone))throw new Error('Укажи номер в международном формате, например +79991234567.');const {error}=await db.from('profiles').update({display_name}).eq('id',user.id);if(error)throw error;const {error:statusError}=await db.from('profile_private').update({status_text}).eq('user_id',user.id);if(statusError)throw statusError;const {error:phoneError}=await db.rpc('neon_set_phone',{p_phone:normalizedPhone||null,p_discoverable:$('#phoneDiscoverable').checked});if(phoneError)throw phoneError;profile={...profile,display_name,status_text};$('#profileName').textContent=display_name;$('#profileStatus').textContent=status_text;paintAvatar($('#profileAvatar'),profile);alert(t('profileSaved'));}catch(err){alert((language==='ru'?'Не удалось сохранить профиль: ':'Could not save profile: ')+(err.message||'Unknown error'));}finally{btn.disabled=false;}};
 $('#avatarFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>3*1024*1024){alert(t('badImage'));e.target.value='';return;}const input=e.target;input.disabled=true;try{const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`${user.id}/avatar.${ext}`;const {error:uploadError}=await db.storage.from('neon-avatars').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'});if(uploadError)throw uploadError;const avatar_url=path;avatarUrlCache.clear();const {error}=await db.from('profiles').update({avatar_url}).eq('id',user.id);if(error)throw error;profile={...profile,avatar_url};paintAvatar($('#profileAvatar'),profile);alert(language==='ru'?'Фото профиля обновлено.':'Profile photo updated.');}catch(err){alert((language==='ru'?'Не удалось загрузить фото: ':'Could not upload photo: ')+(err.message||'Unknown error'));}finally{input.disabled=false;input.value='';}};
 $('#logoutBtn').onclick=async()=>{if(poller){clearInterval(poller);poller=null;}await stopRealtime();await stopPresence();await db.auth.signOut();user=null;profile=null;peer=null;showAuth('login');};
+$('#deleteAccountBtn').onclick=async()=>{
+  if(!user)return;
+  if(!confirm('Удалить аккаунт NEON без возможности восстановления? Будут удалены профиль, контакты, сообщения, файлы и связанные данные.'))return;
+  const confirmation=prompt('Для подтверждения введи DELETE');
+  if(confirmation!=='DELETE'){alert('Удаление отменено.');return;}
+  const btn=$('#deleteAccountBtn');btn.disabled=true;btn.textContent='Удаляем аккаунт…';
+  try{
+    const {data,error}=await db.functions.invoke('delete-account',{body:{confirmation:'DELETE'}});
+    if(error)throw error;
+    if(!data?.ok)throw new Error(data?.error||'Не удалось удалить аккаунт.');
+    if(poller){clearInterval(poller);poller=null;}
+    await stopRealtime();await stopPresence();
+    await db.auth.signOut();user=null;profile=null;peer=null;showAuth('login');
+    alert(data.storage_cleanup_pending?'Аккаунт удалён. Часть файлов требует дополнительной очистки.':'Аккаунт и связанные данные удалены.');
+  }catch(err){
+    alert((err?.message||'Ошибка удаления аккаунта')+' Если недавно не выполнялся повторный вход, выйди и войди снова, затем повтори удаление.');
+  }finally{btn.disabled=false;btn.textContent='Удалить аккаунт';}
+};
 $('#sendForm').onsubmit=async e=>{e.preventDefault();const input=$('#messageInput'),body=input.value.trim();if(!body||!peer)return;input.disabled=true;let error;try{({error}=await db.from('messages').insert({sender_id:user.id,recipient_id:peer.id,body,message_type:'text',reply_to_id:replyTarget?.id||null,expires_at:nextExpiryMinutes?new Date(Date.now()+nextExpiryMinutes*60000).toISOString():null}));nextExpiryMinutes=0;$('#expiryBtn').textContent='⏳';}catch(err){alert('Сбой соединения: '+(err?.message||'неизвестная ошибка'));return;}finally{input.disabled=false;}if(error){alert('Не удалось отправить сообщение: '+error.message);return;}input.value='';clearReply();await loadMessages();};
 $('#cancelReply').onclick=clearReply;
 $('#attachBtn').onclick=()=>$('#chatFile').click();$('#chatFile').onchange=()=>{const f=$('#chatFile').files?.[0];if(f)uploadChatFile(f);};$('#messageInput').addEventListener('input',()=>{sendTyping();});
