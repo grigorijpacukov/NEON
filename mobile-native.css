@@ -72,3 +72,20 @@ body.neon-keyboard-open #conversation .messages{padding-bottom:10px}
  #conversation .chat-tools,#conversation .reply-bar,#conversation .composer{flex-shrink:0}
  #conversation .composer{margin-bottom:0}
 }
+
+
+/* Profile screen: keep the app shell fixed, but make the full profile content scrollable. */
+@media(max-width:700px){
+ #profile.screen{
+  position:fixed;top:calc(var(--neon-vv-top,0px) + 82px + env(safe-area-inset-top));
+  left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));
+  width:min(100%,900px);height:auto;min-height:0;max-height:none;
+  margin:0 auto;padding:0 16px 28px;
+  overflow-x:hidden;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  touch-action:pan-y;
+  background:var(--n-bg,#08070d);z-index:30;
+ }
+ #profile .heading{margin-top:19px}
+ #profile .profile-card{margin:0 auto 20px}
+}
