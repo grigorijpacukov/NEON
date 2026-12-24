@@ -57,7 +57,7 @@
   }
   function loadApp() {
     var app = document.createElement('script');
-    app.src = './app.js?v=20261224-message-menu1';
+    app.src = './app.js?v=20261224-rollback-fix1';
     app.onerror = function () { showBootError('Не загрузился файл приложения app.js. Проверь подключение и попробуй обновить страницу.'); };
     app.onload = function () {
       readyTimer = window.setTimeout(function () {
