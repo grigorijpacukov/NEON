@@ -594,10 +594,7 @@ $('#stickerBtn').onclick=()=>{const choices=['❤️','😂','🔥','👍','😍
 $('#expiryBtn').onclick=setExpiry;
 $('#themeBtn').onclick=cycleChatTheme;
 $('#findMessageBtn').onclick=searchInChat;
-// Общая галерея временно отключена; вернём обработчик после согласования поведения.
-$('#mediaGalleryClose').onclick=closeMediaGallery;
-document.querySelectorAll('[data-gallery-tab]').forEach(btn=>btn.onclick=()=>{galleryTab=btn.dataset.galleryTab;document.querySelectorAll('[data-gallery-tab]').forEach(x=>x.classList.toggle('active',x===btn));renderMediaGallery();});
-$('#mediaGallery').onclick=e=>{if(e.target.id==='mediaGallery')closeMediaGallery();};
+// Общая галерея временно отключена: обработчики не подключаем при запуске.
 $('#profileQrBtn').onclick=showProfileQR;
 $('#qrCloseBtn').onclick=closeProfileQR;
 $('#qrViewer').onclick=e=>{if(e.target.id==='qrViewer')closeProfileQR();};
