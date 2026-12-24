@@ -84,3 +84,46 @@ grant select, insert on public.user_reports to authenticated;
 -- Moderation queue access must be implemented through a server-side admin
 -- function with a server-controlled role, never user-editable metadata.
 -- UI must enforce blocks in contact search, direct chats, groups and push delivery.
+
+
+-- A private, non-PostgREST helper used by the direct-message INSERT policy.
+create or replace function neon_private.neon_users_blocked(p_user_a uuid, p_user_b uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.user_blocks b
+    where (b.blocker_id = p_user_a and b.blocked_id = p_user_b)
+       or (b.blocker_id = p_user_b and b.blocked_id = p_user_a)
+  );
+$function$;
+
+grant usage on schema neon_private to authenticated;
+revoke all on function neon_private.neon_users_blocked(uuid, uuid) from public, anon;
+grant execute on function neon_private.neon_users_blocked(uuid, uuid) to authenticated;
+
+drop policy if exists "Users send valid messages as themselves" on public.messages;
+create policy "Users send valid messages as themselves"
+  on public.messages for insert to authenticated
+  with check (
+    sender_id = (select auth.uid())
+    and sender_id <> recipient_id
+    and not neon_private.neon_users_blocked(sender_id, recipient_id)
+    and (
+      (message_type = 'text' and file_path is null)
+      or (
+        message_type in ('image', 'file', 'audio')
+        and file_path is not null
+        and split_part(file_path, '/', 1) = (select auth.uid())::text
+      )
+      or (
+        message_type = 'sticker' and file_path is null
+        and body in ('❤️','😂','🔥','👍','😍','🎉','😎','🤝','💯','🥳')
+      )
+      or (message_type = 'poll' and file_path is null and body = 'Опрос')
+    )
+  );
