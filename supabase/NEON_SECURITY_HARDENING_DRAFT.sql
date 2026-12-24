@@ -10,6 +10,9 @@ grant all on table public.push_devices to service_role;
 -- Internal rate-limit table is not a client API.
 revoke all on table neon_private.profile_search_rate_limits from anon, authenticated, public;
 revoke all on schema neon_private from anon, authenticated, public;
+-- Authenticated users need schema USAGE only for the private helper invoked by
+-- the messages RLS policy; neon_private is not exposed through the Data API.
+grant usage on schema neon_private to authenticated;
 
 -- These two RPCs only read/write the caller's own phone-directory row.
 -- Their existing table RLS policies already enforce user_id = auth.uid(),
