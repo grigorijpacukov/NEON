@@ -264,3 +264,18 @@ body[data-app-theme="light"] .reaction-picker{background:#fff;border-color:#cbd7
 body[data-app-theme="light"] .message-context-menu{background:#fff;border-color:#cbd7e6;box-shadow:0 14px 38px #24364a44}
 body[data-app-theme="light"] .context-action{background:#edf3fa;color:#25344a}
 body[data-app-theme="light"] .context-action.danger{color:#c62845}
+
+
+/* NEON composer voice action: compact mic inside the message field */
+.composer{gap:7px;min-height:58px}
+.composer .attach{width:38px;height:40px;border-radius:13px;background:transparent;box-shadow:none;color:#b98be8;font-size:25px}
+.composer #messageInput{flex:1;width:0;min-width:0;padding:0 4px;background:transparent;border:0;outline:0;color:inherit}
+.composer #messageInput:focus{box-shadow:none}
+.composer .voice-trigger,.composer .send-message-btn{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;padding:0;border:1px solid #a855ff55;border-radius:14px;background:linear-gradient(145deg,#9d42e8,#6824b8);color:#fff;font-size:19px;box-shadow:0 0 16px #a855ff30;transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+.composer .voice-trigger:active,.composer .send-message-btn:active{transform:scale(.94)}
+.composer .voice-trigger.recording{background:linear-gradient(145deg,#ff5577,#c51f54);border-color:#ff7892;box-shadow:0 0 18px #ff416a66;animation:neon-record-pulse 1.15s ease-in-out infinite}
+.composer .send-message-btn{font-size:20px}
+.composer .voice-trigger.hidden,.composer .send-message-btn.hidden{display:none}
+@keyframes neon-record-pulse{0%,100%{box-shadow:0 0 8px #ff416a55}50%{box-shadow:0 0 22px #ff416a99}}
+body[data-app-theme="light"] .composer .attach{color:#8050aa}
+body[data-app-theme="light"] .composer .voice-trigger,body[data-app-theme="light"] .composer .send-message-btn{box-shadow:0 0 12px #9d42e833}
