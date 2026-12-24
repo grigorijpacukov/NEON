@@ -1,4 +1,11 @@
 plugins { id 'com.android.application' }
+
+def releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
+def releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+def releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+def releaseSigningConfigured = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword].every { it != null && !it.trim().isEmpty() }
+
 android {
     namespace 'app.neon.messenger'
     compileSdk 35
@@ -8,5 +15,29 @@ android {
         targetSdk 35
         versionCode 1
         versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (releaseSigningConfigured) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.debug }
+        release {
+            if (releaseSigningConfigured) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+}
+tasks.configureEach { task ->
+    if (task.name == "assembleRelease" || task.name == "bundleRelease") {
+        task.doFirst {
+            if (!releaseSigningConfigured) throw new GradleException("Release signing is not configured. See android-app/RELEASE_RU.md.")
+        }
     }
 }
