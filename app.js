@@ -594,7 +594,7 @@ $('#stickerBtn').onclick=()=>{const choices=['❤️','😂','🔥','👍','😍
 $('#expiryBtn').onclick=setExpiry;
 $('#themeBtn').onclick=cycleChatTheme;
 $('#findMessageBtn').onclick=searchInChat;
-$('#peerProfileBtn').onclick=()=>openMediaGallery('media');
+// Галерея открывается напрямую через обработчик кнопки в index.html.
 $('#mediaGalleryClose').onclick=closeMediaGallery;
 document.querySelectorAll('[data-gallery-tab]').forEach(btn=>btn.onclick=()=>{galleryTab=btn.dataset.galleryTab;document.querySelectorAll('[data-gallery-tab]').forEach(x=>x.classList.toggle('active',x===btn));renderMediaGallery();});
 $('#mediaGallery').onclick=e=>{if(e.target.id==='mediaGallery')closeMediaGallery();};
