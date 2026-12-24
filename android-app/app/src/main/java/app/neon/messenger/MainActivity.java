@@ -33,9 +33,23 @@ public class MainActivity extends Activity {
         webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri=request.getUrl();
-                if ("https".equalsIgnoreCase(uri.getScheme()) && "neon-red-kappa.vercel.app".equalsIgnoreCase(uri.getHost())) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) {}
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme();
+                String host = uri.getHost();
+                if ("https".equalsIgnoreCase(scheme)
+                        && "neon-red-kappa.vercel.app".equalsIgnoreCase(host)) {
+                    return false;
+                }
+                // Do not hand intent:, file:, javascript:, or other custom schemes
+                // from remote page content to Android activities.
+                if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
+                    return true;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception ignored) {
+                    // No compatible browser is installed.
+                }
                 return true;
             }
         });
