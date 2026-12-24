@@ -594,7 +594,17 @@ $('#stickerBtn').onclick=()=>{const choices=['❤️','😂','🔥','👍','😍
 $('#expiryBtn').onclick=setExpiry;
 $('#themeBtn').onclick=cycleChatTheme;
 $('#findMessageBtn').onclick=searchInChat;
-// Галерея открывается напрямую через обработчик кнопки в index.html.
+// Открываем общую галерею штатным JS-обработчиком. Inline onclick не используется.
+const peerProfileButton=$('#peerProfileBtn');
+if(peerProfileButton){
+ peerProfileButton.addEventListener('click',async event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  if(!user||!peer){console.warn('NEON gallery: chat context is not ready',{hasUser:!!user,hasPeer:!!peer});return;}
+  await openMediaGallery('media');
+ });
+}
+window.openMediaGallery=openMediaGallery;
 $('#mediaGalleryClose').onclick=closeMediaGallery;
 document.querySelectorAll('[data-gallery-tab]').forEach(btn=>btn.onclick=()=>{galleryTab=btn.dataset.galleryTab;document.querySelectorAll('[data-gallery-tab]').forEach(x=>x.classList.toggle('active',x===btn));renderMediaGallery();});
 $('#mediaGallery').onclick=e=>{if(e.target.id==='mediaGallery')closeMediaGallery();};
