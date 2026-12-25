@@ -93,7 +93,7 @@ body.neon-keyboard-open #conversation .messages{padding-bottom:10px}
 
 /* Chats and Contacts: fixed app chrome, independently scrollable screen content on mobile. */
 @media(max-width:700px){
- #home.screen,#contacts.screen{
+ #home.screen,#contacts.screen,#music.screen{
   position:fixed;top:calc(var(--neon-vv-top,0px) + 82px + env(safe-area-inset-top));
   left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));
   width:min(100%,900px);height:auto;min-height:0;max-height:none;
@@ -103,6 +103,6 @@ body.neon-keyboard-open #conversation .messages{padding-bottom:10px}
   touch-action:pan-y;
   background:var(--n-bg,#08070d);z-index:30;
  }
- #home .heading,#contacts .heading{margin-top:19px}
- #home .chat-list,#contacts .chat-list{padding-bottom:20px}
+ #home .heading,#contacts .heading,#music .heading{margin-top:19px}
+ #home .chat-list,#contacts .chat-list,#music #musicRoot{padding-bottom:28px}
 }
