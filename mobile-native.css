@@ -1,0 +1,108 @@
+/* NEON mobile-native layout pass: flat conversation rows and app-like chat viewport */
+:root{--neon-vh:100dvh}
+html,body{width:100%;min-height:100%;overscroll-behavior-y:none}
+body{min-height:var(--neon-vh)}
+.app{min-height:var(--neon-vh);padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+#home .chat-list,#contacts .chat-list{padding:0;margin-top:8px;border:0;background:transparent;box-shadow:none}
+#home .chat-item,#contacts .chat-item{
+ display:flex;width:100%;min-height:74px;padding:11px 2px;gap:12px;
+ border:0;border-bottom:1px solid rgba(186,159,208,.12);border-radius:0;
+ background:transparent;box-shadow:none;text-align:left;appearance:none;
+ -webkit-appearance:none;color:inherit;transform:none;
+}
+#home .chat-item:active,#contacts .chat-item:active{background:rgba(184,107,255,.08);transform:none}
+#home .chat-item:last-child,#contacts .chat-item:last-child{border-bottom:0}
+#conversation.screen{
+ display:flex;flex-direction:column;gap:0;
+ height:var(--neon-vh);min-height:0;max-height:var(--neon-vh);
+ overflow:hidden;padding-bottom:env(safe-area-inset-bottom);
+}
+#conversation .chat-head{flex:none;padding:8px 0 12px;min-height:58px}
+#conversation .messages{
+ flex:1 1 auto;height:auto;min-height:0;max-height:none;
+ overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ padding:14px 3px 18px;scrollbar-width:none;
+}
+#conversation .messages::-webkit-scrollbar{display:none}
+#conversation .reply-bar{flex:none;margin:6px 0 0}
+#conversation .chat-tools{
+ flex:none;display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;
+ padding:8px 0 7px;margin:0;scrollbar-width:none;
+}
+#conversation .chat-tools::-webkit-scrollbar{display:none}
+#conversation .chat-tools button{min-height:38px;padding:7px 10px;white-space:nowrap}
+#conversation .composer{
+ flex:none;position:relative;bottom:auto;z-index:5;
+ display:flex;align-items:center;min-height:58px;margin:0 0 5px;
+ padding:7px;gap:7px;border-radius:18px;
+}
+#conversation .composer input{min-width:0;min-height:42px;font-size:16px}
+#conversation .composer .attach,#conversation .composer button[type="submit"]{width:42px;height:42px;flex:none}
+#conversation .chat-tools,#conversation .reply-bar,#conversation .composer{max-width:none}
+#conversation .composer:focus-within{border-color:rgba(184,107,255,.55)}
+body.neon-keyboard-open #conversation.screen{height:var(--neon-vh);max-height:var(--neon-vh)}
+body.neon-keyboard-open #conversation .messages{padding-bottom:10px}
+@media(max-width:600px){
+ .app{width:100%;max-width:none;padding-left:16px;padding-right:16px}
+ #conversation.screen{width:100%}
+ #conversation .chat-head{margin-top:0}
+ #conversation .chat-tools{margin-left:0;margin-right:0}
+ #conversation .composer{margin-bottom:3px}
+ .tabs{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+@media(min-width:700px){
+ #conversation.screen{max-width:900px;margin:0 auto}
+}
+
+
+/* Keyboard-safe viewport: keep the composer visible without scrolling the document. */
+@media(max-width:700px){
+ html,body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+ body{position:fixed;inset:0;width:100%;overflow:hidden}
+ .app,#mainApp{height:100%;min-height:0;max-height:100%;overflow:hidden}
+ #conversation.screen{
+  position:fixed;top:var(--neon-vv-top,0px);left:0;right:0;
+  width:min(100%,900px);height:var(--neon-vh,100dvh);
+  min-height:0;max-height:var(--neon-vh,100dvh);
+  margin:0 auto;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  overflow:hidden;overscroll-behavior:none;
+  background:var(--n-bg,#08070d);z-index:30;
+ }
+ #conversation .messages{min-height:0;overscroll-behavior:contain;overflow-y:auto}
+ #conversation .chat-tools,#conversation .reply-bar,#conversation .composer{flex-shrink:0}
+ #conversation .composer{margin-bottom:0}
+}
+
+
+/* Profile screen: keep the app shell fixed, but make the full profile content scrollable. */
+@media(max-width:700px){
+ #profile.screen{
+  position:fixed;top:calc(var(--neon-vv-top,0px) + 82px + env(safe-area-inset-top));
+  left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));
+  width:min(100%,900px);height:auto;min-height:0;max-height:none;
+  margin:0 auto;padding:0 16px 28px;
+  overflow-x:hidden;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  touch-action:pan-y;
+  background:var(--n-bg,#08070d);z-index:30;
+ }
+ #profile .heading{margin-top:19px}
+ #profile .profile-card{margin:0 auto 20px}
+}
+
+
+/* Chats and Contacts: fixed app chrome, independently scrollable screen content on mobile. */
+@media(max-width:700px){
+ #home.screen,#contacts.screen{
+  position:fixed;top:calc(var(--neon-vv-top,0px) + 82px + env(safe-area-inset-top));
+  left:0;right:0;bottom:calc(78px + env(safe-area-inset-bottom));
+  width:min(100%,900px);height:auto;min-height:0;max-height:none;
+  margin:0 auto;padding:0 16px 28px;
+  overflow-x:hidden;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  touch-action:pan-y;
+  background:var(--n-bg,#08070d);z-index:30;
+ }
+ #home .heading,#contacts .heading{margin-top:19px}
+ #home .chat-list,#contacts .chat-list{padding-bottom:20px}
+}
