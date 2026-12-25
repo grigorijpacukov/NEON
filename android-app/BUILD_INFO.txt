@@ -1,2 +1,4 @@
 NEON Android debug APK build trigger.
+Source branch: feature/music-web-search snapshot 9a42099a88684f5938ff6687c789d9a675fe79e7.
 The Android app is a WebView wrapper for https://neon-red-kappa.vercel.app/.
+Build requested: 2026-12-25.
