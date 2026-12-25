@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
       url: 'https://www.google.com/search?q=' + encodeURIComponent(query) + '&num=15',
       parse: body => {
         const results = [];
-        const pattern = /<a[^>]+href="([^"]+)"[^>]*>[\\s\\S]*?<h3[^>]*>([\\s\\S]*?)<\\/h3>[\\s\\S]*?<\\/a>/gi;
+        const pattern = /<a[^>]+href="([^"]+)"[^>]*>[\s\S]*?<h3[^>]*>([\s\S]*?)<\/h3>[\s\S]*?<\/a>/gi;
         let match;
         while ((match = pattern.exec(body)) && results.length < 15) {
           let target = decode(match[1]);
@@ -42,7 +42,7 @@ module.exports = async function handler(req, res) {
             try { target = new URL(target, 'https://www.google.com').searchParams.get('q') || target; } catch (_) {}
           }
           const result = safeResult(match[2], target, '');
-          if (result && result.title && !/(^|\\.)google\\./i.test(result.domain)) results.push(result);
+          if (result && result.title && !/(^|\.)google\./i.test(result.domain)) results.push(result);
         }
         return results;
       }
@@ -97,7 +97,7 @@ module.exports = async function handler(req, res) {
       const body = await response.text();
       const results = provider.parse(body);
       if (results.length) return res.status(200).json({ query, provider: provider.name, results });
-      failures.push(provider.name + ' returned no parseable results (' + response.headers.get('content-type') + ', ' + body.length + ' bytes, ' + body.slice(0, 100).replace(/\\s+/g, ' ') + ')');
+      failures.push(provider.name + ' returned no parseable results (' + response.headers.get('content-type') + ', ' + body.length + ' bytes, ' + body.slice(0, 100).replace(/\s+/g, ' ') + ')');
     } catch (error) {
       failures.push(provider.name + ': ' + (error && error.message || 'request failed'));
     }
