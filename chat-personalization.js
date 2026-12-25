@@ -22,6 +22,9 @@
  window.applyNeonChatWallpaper=apply;
  function soundEnabled(){return safe.get('neon-chat-sounds')!=='off'}
  let audio=null,lastSoundAt=0;
+ function unlockAudio(){try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;audio=audio||new Ctx();if(audio.state==='suspended')audio.resume();}catch(_){}}
+ document.addEventListener('pointerdown',unlockAudio,{once:true,passive:true});
+ document.addEventListener('keydown',unlockAudio,{once:true});
  window.playNeonSound=function(kind){
   if(!soundEnabled()||document.visibilityState==='hidden')return;
   const now=Date.now();if(now-lastSoundAt<250)return;lastSoundAt=now;
