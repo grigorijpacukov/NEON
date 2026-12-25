@@ -279,3 +279,14 @@ body[data-app-theme="light"] .context-action.danger{color:#c62845}
 @keyframes neon-record-pulse{0%,100%{box-shadow:0 0 8px #ff416a55}50%{box-shadow:0 0 22px #ff416a99}}
 body[data-app-theme="light"] .composer .attach{color:#8050aa}
 body[data-app-theme="light"] .composer .voice-trigger,body[data-app-theme="light"] .composer .send-message-btn{box-shadow:0 0 12px #9d42e833}
+
+
+/* Open the conversation partner profile directly from the chat header. */
+.peer-profile-trigger{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:48px;padding:0 6px;border:0;border-radius:13px;background:transparent;color:inherit;text-align:left;box-shadow:none;cursor:pointer}
+.peer-profile-trigger:active{background:#a855ff12}
+.peer-profile-trigger:focus-visible{outline:2px solid #bd75ff;outline-offset:2px}
+.peer-profile-trigger .peer{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px}
+.peer-profile-trigger .peer b,.peer-profile-trigger .peer small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.peer-profile-chevron{flex:none;padding:0 5px;color:#b78bd6;font-size:23px;line-height:1}
+body[data-app-theme="light"] .peer-profile-chevron{color:#8050aa}
+@media(hover:hover){.peer-profile-trigger:hover{background:#a855ff10}}
