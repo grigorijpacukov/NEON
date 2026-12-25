@@ -290,3 +290,8 @@ body[data-app-theme="light"] .composer .voice-trigger,body[data-app-theme="light
 .peer-profile-chevron{flex:none;padding:0 5px;color:#b78bd6;font-size:23px;line-height:1}
 body[data-app-theme="light"] .peer-profile-chevron{color:#8050aa}
 @media(hover:hover){.peer-profile-trigger:hover{background:#a855ff10}}
+
+
+/* iPhone: make the peer profile independently scrollable, even when the app shell is viewport-sized. */
+#contactDetail.screen{height:calc(100dvh - env(safe-area-inset-top,0px));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;padding-bottom:calc(120px + env(safe-area-inset-bottom,0px));}
+#contactDetail .profile-card{margin-bottom:24px;}
