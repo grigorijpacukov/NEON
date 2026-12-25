@@ -1,4 +1,5 @@
-// Keyless web search for NEON Music. Try Bing RSS first, then DuckDuckGo HTML.
+// Keyless web search for NEON Music. Try Google, Bing RSS, then DuckDuckGo HTML.
+// This commit also triggers a fresh Vercel Preview build after the parser fix.
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
