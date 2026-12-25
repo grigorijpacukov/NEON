@@ -2,18 +2,18 @@
  'use strict';
  const safe={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(_){return false}}};
  const presets=[
-  {id:'neon',label:'NEON AURA',css:'radial-gradient(ellipse at 18% 18%,rgba(0,229,255,.32),transparent 42%),radial-gradient(ellipse at 82% 78%,rgba(112,66,255,.28),transparent 46%),linear-gradient(145deg,#050912,#0b1020 58%,#070a12)'},
-  {id:'midnight',label:'MIDNIGHT',css:'radial-gradient(ellipse at 50% -10%,rgba(89,125,190,.22),transparent 54%),linear-gradient(160deg,#111b2b,#080d18 65%,#050810)'},
-  {id:'violet',label:'ULTRAVIOLET',css:'radial-gradient(ellipse at 82% 18%,rgba(184,92,255,.38),transparent 42%),radial-gradient(ellipse at 12% 88%,rgba(87,45,190,.3),transparent 44%),linear-gradient(145deg,#10091d,#090814)'},
-  {id:'ocean',label:'DEEP OCEAN',css:'radial-gradient(ellipse at 18% 12%,rgba(0,190,220,.3),transparent 45%),radial-gradient(ellipse at 85% 85%,rgba(0,91,150,.32),transparent 48%),linear-gradient(145deg,#04131e,#06101b 62%,#030a12)'},
-  {id:'graphite',label:'GRAPHITE',css:'repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 1px,transparent 1px 18px),radial-gradient(ellipse at 80% 0%,rgba(160,180,205,.16),transparent 45%),linear-gradient(145deg,#252c37,#111720 65%,#090d13)'},
-  {id:'cyber',label:'CYBER CITY',css:'radial-gradient(ellipse at 15% 80%,rgba(255,42,150,.3),transparent 38%),radial-gradient(ellipse at 88% 18%,rgba(0,218,255,.32),transparent 40%),linear-gradient(145deg,#100b1b,#080b17 60%,#050811)'},
-  {id:'ember',label:'EMBER',css:'radial-gradient(ellipse at 80% 12%,rgba(255,105,35,.32),transparent 42%),radial-gradient(ellipse at 12% 88%,rgba(173,43,35,.24),transparent 45%),linear-gradient(145deg,#1b0d12,#100a10 62%,#08080d)'},
-  {id:'forest',label:'NIGHT FOREST',css:'radial-gradient(ellipse at 15% 18%,rgba(55,190,130,.26),transparent 44%),radial-gradient(ellipse at 85% 85%,rgba(20,105,85,.28),transparent 48%),linear-gradient(145deg,#071812,#09120f 62%,#050b09)'},
-  {id:'rose',label:'DARK ROSE',css:'radial-gradient(ellipse at 78% 12%,rgba(255,105,170,.28),transparent 42%),radial-gradient(ellipse at 12% 90%,rgba(145,62,120,.25),transparent 46%),linear-gradient(145deg,#1b0d19,#100a15 65%,#090810)'},
-  {id:'ice',label:'ICE GLASS',css:'radial-gradient(ellipse at 20% 12%,rgba(170,235,255,.32),transparent 42%),radial-gradient(ellipse at 82% 85%,rgba(70,150,230,.25),transparent 48%),linear-gradient(145deg,#0d1b2a,#09121e 64%,#060b13)'},
-  {id:'matrix',label:'MATRIX',css:'repeating-linear-gradient(90deg,rgba(65,255,140,.055) 0 1px,transparent 1px 24px),radial-gradient(ellipse at 50% 0%,rgba(30,210,100,.22),transparent 55%),linear-gradient(145deg,#06150e,#07110c 65%,#030a07)'},
-  {id:'sand',label:'MOON DUST',css:'radial-gradient(ellipse at 78% 18%,rgba(220,180,125,.22),transparent 42%),radial-gradient(ellipse at 10% 85%,rgba(135,104,85,.2),transparent 48%),linear-gradient(145deg,#211b19,#151211 65%,#0b0909)'}
+  {id:'neon',label:'NEON AURA',css:'radial-gradient(ellipse at 18% 18%,rgba(0,229,255,.32),transparent 42%),radial-gradient(ellipse at 82% 78%,rgba(112,66,255,.28),transparent 46%),linear-gradient(145deg,#050912,#0b1020 58%,#070a12)',theme:'default'},
+  {id:'midnight',label:'MIDNIGHT',css:'radial-gradient(ellipse at 50% -10%,rgba(89,125,190,.22),transparent 54%),linear-gradient(160deg,#111b2b,#080d18 65%,#050810)',theme:'default'},
+  {id:'violet',label:'ULTRAVIOLET',css:'radial-gradient(ellipse at 82% 18%,rgba(184,92,255,.38),transparent 42%),radial-gradient(ellipse at 12% 88%,rgba(87,45,190,.3),transparent 44%),linear-gradient(145deg,#10091d,#090814)',theme:'violet'},
+  {id:'ocean',label:'DEEP OCEAN',css:'radial-gradient(ellipse at 18% 12%,rgba(0,190,220,.3),transparent 45%),radial-gradient(ellipse at 85% 85%,rgba(0,91,150,.32),transparent 48%),linear-gradient(145deg,#04131e,#06101b 62%,#030a12)',theme:'emerald'},
+  {id:'graphite',label:'GRAPHITE',css:'repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 1px,transparent 1px 18px),radial-gradient(ellipse at 80% 0%,rgba(160,180,205,.16),transparent 45%),linear-gradient(145deg,#252c37,#111720 65%,#090d13)',theme:'default'},
+  {id:'cyber',label:'CYBER CITY',css:'radial-gradient(ellipse at 15% 80%,rgba(255,42,150,.3),transparent 38%),radial-gradient(ellipse at 88% 18%,rgba(0,218,255,.32),transparent 40%),linear-gradient(145deg,#100b1b,#080b17 60%,#050811)',theme:'violet'},
+  {id:'ember',label:'EMBER',css:'radial-gradient(ellipse at 80% 12%,rgba(255,105,35,.32),transparent 42%),radial-gradient(ellipse at 12% 88%,rgba(173,43,35,.24),transparent 45%),linear-gradient(145deg,#1b0d12,#100a10 62%,#08080d)',theme:'sunset'},
+  {id:'forest',label:'NIGHT FOREST',css:'radial-gradient(ellipse at 15% 18%,rgba(55,190,130,.26),transparent 44%),radial-gradient(ellipse at 85% 85%,rgba(20,105,85,.28),transparent 48%),linear-gradient(145deg,#071812,#09120f 62%,#050b09)',theme:'emerald'},
+  {id:'rose',label:'DARK ROSE',css:'radial-gradient(ellipse at 78% 12%,rgba(255,105,170,.28),transparent 42%),radial-gradient(ellipse at 12% 90%,rgba(145,62,120,.25),transparent 46%),linear-gradient(145deg,#1b0d19,#100a15 65%,#090810)',theme:'violet'},
+  {id:'ice',label:'ICE GLASS',css:'radial-gradient(ellipse at 20% 12%,rgba(170,235,255,.32),transparent 42%),radial-gradient(ellipse at 82% 85%,rgba(70,150,230,.25),transparent 48%),linear-gradient(145deg,#0d1b2a,#09121e 64%,#060b13)',theme:'default'},
+  {id:'matrix',label:'MATRIX',css:'repeating-linear-gradient(90deg,rgba(65,255,140,.055) 0 1px,transparent 1px 24px),radial-gradient(ellipse at 50% 0%,rgba(30,210,100,.22),transparent 55%),linear-gradient(145deg,#06150e,#07110c 65%,#030a07)',theme:'emerald'},
+  {id:'sand',label:'MOON DUST',css:'radial-gradient(ellipse at 78% 18%,rgba(220,180,125,.22),transparent 42%),radial-gradient(ellipse at 10% 85%,rgba(135,104,85,.2),transparent 48%),linear-gradient(145deg,#211b19,#151211 65%,#0b0909)',theme:'sunset'},
  ];
  let activePeer=null;
  function key(id){return 'neon-chat-wallpaper-'+id}
