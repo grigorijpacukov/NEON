@@ -52,7 +52,7 @@ async function searchAudius(term){
  if(!res.ok)throw new Error('Audius: HTTP '+res.status);
  const payload=await res.json();
  const rows=Array.isArray(payload.data)?payload.data:[];
- return rows.filter(x=>x&&x.id&&x.is_streamable!==false&&x.isStreamable!=='false').map(x=>{
+ return rows.filter(x=>x&&x.id&&x.is_streamable!==false&&x.isStreamable!==false&&x.isStreamable!=='false').map(x=>{
   const artist=x.user?.name||x.user?.handle||x.artist_name||'Неизвестный исполнитель';
   const duration=Number(x.duration||0);
   const art=x.artwork?.['480x480']||x.artwork?.['150x150']||null;
