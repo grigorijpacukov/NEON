@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="./ui-v2.css?v=20261223-ui2">
 <link rel="stylesheet" href="./mobile-native.css?v=20261225-music-scroll2">
 <link rel="stylesheet" href="./chat-personalization.css?v=20261225-1">
-<link rel="stylesheet" href="./music.css?v=20261225-neon-player2">
+<link rel="stylesheet" href="./music.css?v=20261225-web-search1">
 <title>NEON Messenger</title>
 </head>
 <body><main class="app">
@@ -72,7 +72,7 @@
       features.src = './chat-personalization.js?v=20261225-1';
       features.onerror = function () { console.warn('NEON chat personalization could not be loaded'); };
       document.body.appendChild(features);
-      var music = document.createElement('script'); music.src = './music.js?v=20261225-neon-player2'; music.onerror = function(){ console.warn('NEON Music demo failed to load'); }; document.body.appendChild(music);
+      var music = document.createElement('script'); music.src = './music.js?v=20261225-web-search1'; music.onerror = function(){ console.warn('NEON Music demo failed to load'); }; document.body.appendChild(music);
       readyTimer = window.setTimeout(function () {
         var auth = document.getElementById('auth');
         var main = document.getElementById('mainApp');
