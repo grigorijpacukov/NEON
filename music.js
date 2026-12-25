@@ -38,12 +38,44 @@ function createPlaylist(){const name=prompt('Название плейлиста
 function renderPlaylists(){const box=$('musicPlaylists');if(!box)return;box.replaceChildren();state.playlists.forEach(p=>{const b=el('button','music-playlist-chip'+(state.activePlaylist===p.id?' active':''),p.name+' · '+p.trackIds.length);b.type='button';b.addEventListener('click',()=>{state.activePlaylist=p.id;root.querySelectorAll('.music-playlist-chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderLibrary();});box.append(b);});}
 function renderLibrary(){const box=$('musicLibraryList');if(!box)return;box.replaceChildren();let items=state.library.filter(t=>{if(state.activePlaylist==='favorites')return t.favorite;if(state.activePlaylist==='local')return t.local;if(state.activePlaylist==='all')return true;const p=state.playlists.find(x=>x.id===state.activePlaylist);return p&&p.trackIds.includes(t.id);});$('musicCount').textContent=items.length+' треков';if(!items.length){box.append(el('div','music-empty',state.activePlaylist==='favorites'?'В избранном пока пусто.':'Здесь пока нет треков. Найди музыку и добавь её в коллекцию.'));return;}items.forEach(t=>box.append(trackRow(t,true)));}
 function formatDuration(value){const n=Math.max(0,Math.floor(Number(value)||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+async function verifyFullTrack(t){
+ if(!t||!t.streamUrl||!Number.isFinite(Number(t.duration))||Number(t.duration)<MIN_FULL_TRACK_SECONDS)return null;
+ return new Promise(resolve=>{
+  const audio=new Audio();let settled=false;
+  const finish=value=>{if(settled)return;settled=true;audio.removeAttribute('src');audio.load();resolve(value);};
+  const timer=setTimeout(()=>finish(null),10000);
+  audio.preload='metadata';
+  audio.addEventListener('loadedmetadata',()=>{
+   clearTimeout(timer);
+   const actual=Number(audio.duration),declared=Number(t.duration);
+   const tolerance=Math.max(8,declared*0.03);
+   if(Number.isFinite(actual)&&actual>=MIN_FULL_TRACK_SECONDS&&Math.abs(actual-declared)<=tolerance){
+    t.duration=actual;t.fullTrackVerified=true;finish(t);
+   }else finish(null);
+  },{once:true});
+  audio.addEventListener('error',()=>{clearTimeout(timer);finish(null);},{once:true});
+  audio.src=t.streamUrl;
+  audio.load();
+ });
+}
+async function verifyFullTracks(items){
+ const output=[];let cursor=0;
+ const workers=Array.from({length:5},async()=>{
+  while(cursor<items.length){
+   const index=cursor++;
+   const verified=await verifyFullTrack(items[index]);
+   if(verified)output.push(verified);
+  }
+ });
+ await Promise.all(workers);
+ return output;
+}
 function parseDuration(value){if(value==null)return 0;if(typeof value==='number')return value;const s=String(Array.isArray(value)?value[0]||'':value).trim();if(/^\\d+(?:\\.\\d+)?$/.test(s))return Number(s);const parts=s.split(':').map(Number);if(parts.some(x=>!Number.isFinite(x)))return 0;if(parts.length===2)return parts[0]*60+parts[1];if(parts.length===3)return parts[0]*3600+parts[1]*60+parts[2];return 0;}
 const MIN_FULL_TRACK_SECONDS=60;
 function trackRow(t,inLibrary){const row=el('div','music-track');const art=el('span','music-cover',t.local?'♫':'♪');const info=el('span','music-track-info');info.append(el('b','',t.title||'Без названия'),el('small','',(t.artist||'Неизвестный исполнитель')+' · '+(t.duration?formatDuration(t.duration)+' · ':'')+(t.genre?t.genre+' · ':'')+(t.licenseLabel||(t.local?'Файл устройства':'Открытая лицензия'))));const play=el('button','music-play-btn','▶');play.type='button';play.setAttribute('aria-label','Воспроизвести '+(t.title||''));play.addEventListener('click',()=>playTrack(t));row.append(art,info,play);if(inLibrary){const fav=el('button','music-track-action',t.favorite?'♥':'♡');fav.type='button';fav.title='Избранное';fav.addEventListener('click',()=>{t.favorite=!t.favorite;save();renderLibrary();});const more=el('button','music-track-action','⋯');more.type='button';more.title='Действия';more.addEventListener('click',()=>trackMenu(t));row.append(fav,more);}else{const add=el('button','music-add-track','＋');add.type='button';add.title='Добавить в мою музыку';add.addEventListener('click',()=>addToLibrary(t));row.append(add);}return row;}
 function trackMenu(t){const action=prompt('Действие:\n1. Добавить в избранное\n2. Добавить в плейлист\n3. Удалить из моей музыки');if(action==='1'){t.favorite=true;}else if(action==='2'){if(!state.playlists.length){createPlaylist();}else{const n=prompt('Номер плейлиста:\n'+state.playlists.map((p,i)=>(i+1)+'. '+p.name).join('\n'));const p=state.playlists[Number(n)-1];if(p&&!p.trackIds.includes(t.id))p.trackIds.push(t.id);}}else if(action==='3'){state.library=state.library.filter(x=>x.id!==t.id);state.playlists.forEach(p=>p.trackIds=p.trackIds.filter(id=>id!==t.id));}save();renderPlaylists();renderLibrary();}
 function addToLibrary(t){if(state.library.some(x=>x.id===t.id)){status('Этот трек уже есть в твоей музыке.');return;}const copy={...t,favorite:false};state.library.unshift(copy);save();if(state.current&&state.current.id===t.id)$('musicPlayerFavorite').disabled=false;renderLibrary();status('Добавлено в «Мою музыку».');}
-async function search(e){e.preventDefault();const input=$('musicSearchInput'),term=input.value.trim();if(term.length<2){status('Введи хотя бы два символа для поиска.');return;}const box=$('musicResults');box.replaceChildren(el('div','music-empty','Ищем полноценные аудиозаписи…'));$('musicResultsTitle').textContent='Результаты поиска';$('musicResultsCaption').textContent='По запросу: '+term;status('Ищем полноценные треки в Audius, Internet Archive и Wikimedia Commons…');try{const [audius,ia,commons]=await Promise.allSettled([searchAudius(term),searchInternetArchive(term),searchWikimedia(term)]);const items=[...(audius.status==='fulfilled'?audius.value:[]),...(ia.status==='fulfilled'?ia.value:[]),...(commons.status==='fulfilled'?commons.value:[])];const unique=[];const seen=new Set();for(const t of items){const key=t.streamUrl||t.id;if(!key||seen.has(key))continue;seen.add(key);unique.push(t);}state.results=unique.slice(0,30);box.replaceChildren();if(!state.results.length){box.append(el('div','music-empty','В открытых каталогах по этому запросу ничего не найдено. Попробуй название на английском, фамилию исполнителя или более короткий запрос.'));}else state.results.forEach(t=>box.append(trackRow(t,false)));status('Найдено: '+state.results.length+' полноценных аудиозаписей.');if(!items.length&&audius.status==='rejected'&&ia.status==='rejected'&&commons.status==='rejected')status('Оба каталога временно недоступны. Проверь интернет и повтори поиск.');}catch(err){box.replaceChildren(el('div','music-empty',err.message||'Не удалось выполнить поиск.'));status('Поиск не выполнен.');}}
+async function search(e){e.preventDefault();const input=$('musicSearchInput'),term=input.value.trim();if(term.length<2){status('Введи хотя бы два символа для поиска.');return;}const box=$('musicResults');box.replaceChildren(el('div','music-empty','Ищем аудиозаписи и проверяем их длительность…'));$('musicResultsTitle').textContent='Результаты поиска';$('musicResultsCaption').textContent='По запросу: '+term;status('Ищем треки в открытых каталогах и проверяем фактическую длительность файлов…');try{const [audius,ia,commons]=await Promise.allSettled([searchAudius(term),searchInternetArchive(term),searchWikimedia(term)]);const items=[...(audius.status==='fulfilled'?audius.value:[]),...(ia.status==='fulfilled'?ia.value:[]),...(commons.status==='fulfilled'?commons.value:[])];const unique=[];const seen=new Set();for(const t of items){const key=t.streamUrl||t.id;if(!key||seen.has(key))continue;seen.add(key);unique.push(t);}status('Проверяем фактическую длительность аудиофайлов, чтобы отсечь превью и обрезки…');state.results=await verifyFullTracks(unique.slice(0,45));box.replaceChildren();if(!state.results.length){box.append(el('div','music-empty','В открытых каталогах по этому запросу ничего не найдено. Попробуй название на английском, фамилию исполнителя или более короткий запрос.'));}else state.results.forEach(t=>box.append(trackRow(t,false)));status('Найдено '+state.results.length+' аудиофайлов с подтверждённой длительностью.');if(!items.length&&audius.status==='rejected'&&ia.status==='rejected'&&commons.status==='rejected')status('Оба каталога временно недоступны. Проверь интернет и повтори поиск.');}catch(err){box.replaceChildren(el('div','music-empty',err.message||'Не удалось выполнить поиск.'));status('Поиск не выполнен.');}}
 async function searchAudius(term){
  const base='https://api.audius.co/v1';
  const genres=['Electronic','Rock','Metal','Alternative','Hip-Hop/Rap','Experimental','Punk','Folk','Pop','Ambient','Soundtrack','World','Jazz','Acoustic','Funk','R&B/Soul','Devotional','Classical','Reggae','Country','Blues','Latin','Lo-Fi','Techno','Trap','House','Disco','Trance','Dubstep'];
