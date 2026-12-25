@@ -22,7 +22,9 @@
   activePeer=id||activePeer;
   const host=document.getElementById('messages');if(!host||!activePeer)return;
   const item=read(activePeer);
-  host.style.background=item?.image?'center/cover no-repeat fixed url("'+item.image+'")':(presets.find(p=>p.id===(item?.preset||'neon'))||presets[0]).css;
+  const selectedPreset=presets.find(p=>p.id===(item?.preset||'neon'))||presets[0];
+  if(item?.preset){const theme=selectedPreset.theme||'default';safe.set('neon-theme-'+activePeer,theme);const conversation=document.getElementById('conversation');if(conversation)conversation.dataset.theme=theme;}
+  host.style.background=item?.image?'center/cover no-repeat fixed url("'+item.image+'")':selectedPreset.css;
   host.style.borderRadius='16px';
   host.style.paddingLeft='10px';host.style.paddingRight='10px';
  }
@@ -50,7 +52,7 @@
  function makeModal(){
   if(document.getElementById('neonWallpaperModal'))return;
   const modal=document.createElement('div');modal.id='neonWallpaperModal';modal.className='neon-wallpaper-modal hidden';
-  modal.innerHTML='<div class="neon-wallpaper-card" role="dialog" aria-modal="true" aria-labelledby="neonWallpaperTitle"><div class="neon-wallpaper-head"><div><b id="neonWallpaperTitle">Обои этого чата</b><small>Выбери атмосферу переписки</small></div><button type="button" data-close aria-label="Закрыть">×</button></div><div class="neon-wallpaper-grid"></div><label class="neon-wallpaper-upload">＋ Выбрать фото из галереи<input id="neonWallpaperFile" type="file" accept="image/*" hidden></label><button class="neon-wallpaper-reset" type="button" data-reset>Сбросить обои</button><p class="neon-wallpaper-note">Обои сохраняются на этом устройстве отдельно для каждого чата.</p></div>';
+  modal.innerHTML='<div class="neon-wallpaper-card" role="dialog" aria-modal="true" aria-labelledby="neonWallpaperTitle"><div class="neon-wallpaper-head"><div><b id="neonWallpaperTitle">Тема и обои чата</b><small>Цвет пузырьков и фон меняются вместе</small></div><button type="button" data-close aria-label="Закрыть">×</button></div><div class="neon-wallpaper-grid"></div><label class="neon-wallpaper-upload">＋ Выбрать фото из галереи<input id="neonWallpaperFile" type="file" accept="image/*" hidden></label><button class="neon-wallpaper-reset" type="button" data-reset>Сбросить обои</button><p class="neon-wallpaper-note">Обои сохраняются на этом устройстве отдельно для каждого чата.</p></div>';
   document.body.append(modal);
   modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-close]'))modal.classList.add('hidden');});
   modal.querySelector('[data-reset]').onclick=()=>{if(activePeer){safe.set(key(activePeer),'');apply(activePeer);}modal.classList.add('hidden');};
@@ -73,8 +75,9 @@
   };
  }
  function openWallpaper(){if(!activePeer)return;makeModal();document.getElementById('neonWallpaperModal').classList.remove('hidden');}
+ window.openNeonThemePicker=openWallpaper;
  document.addEventListener('click',e=>{
-  if(e.target.closest('#wallpaperBtn'))openWallpaper();
+  if(e.target.closest('#themeBtn'))openWallpaper();
   if(e.target.closest('#chatSoundBtn')){safe.set('neon-chat-sounds',soundEnabled()?'off':'on');refreshSoundButton();}
  });
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&activePeer)apply(activePeer)});
