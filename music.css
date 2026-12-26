@@ -80,3 +80,11 @@
 .music-save-mix{width:100%;min-height:40px}
 .music-save-mix:disabled{opacity:.38}
 .music-recommendations .music-list{display:grid;gap:7px}
+
+
+/* Clear, persistent favorite state across search, mixes and library */
+.music-like-btn{min-width:36px;min-height:36px;border:1px solid #45415c!important;border-radius:11px!important;background:#201d2d!important;color:#b9b3c9!important;font-size:21px!important;line-height:1;display:grid;place-items:center;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
+.music-like-btn:active{transform:scale(.9)}
+.music-like-btn.is-liked{color:#ff5b91!important;border-color:#b83d70!important;background:#3a1c30!important;box-shadow:0 0 0 2px #ff5b9120,0 0 12px #ff5b9130}
+.music-like-btn[aria-pressed="true"]{font-weight:800}
+.music-favorite.is-liked{color:#ff5b91!important;border-color:#b83d70!important;background:#3a1c30!important}
