@@ -3,7 +3,7 @@
 const root=document.getElementById('musicRoot');if(!root)return;
 const STORE='neon-music-library-v1';
 const state={library:[],playlists:[],activePlaylist:'all',results:[],recommendations:[],current:null,queue:[],queueIndex:-1,advancePending:false,localUrls:[],selectedGenre:null};
-const GENRES=[{label:'Популярное на Радио Рекорд',value:'__record_popular__',icon:'📻'},{label:'Популярное в России',value:'__ru_popular__',icon:'🇷🇺'},{label:'Рэп / Хип-хоп',value:'Hip-Hop/Rap',icon:'🎤'},{label:'Поп',value:'Pop',icon:'🎵'},{label:'Рок',value:'Rock',icon:'🎸'},{label:'Электроника',value:'Electronic',icon:'🎧'},{label:'Металл',value:'Metal',icon:'🤘'},{label:'Альтернатива',value:'Alternative',icon:'⚡'},{label:'Джаз',value:'Jazz',icon:'🎷'},{label:'R&B / Soul',value:'R&B/Soul',icon:'💜'},{label:'Lo-Fi',value:'Lo-Fi',icon:'🌙'},{label:'Ambient',value:'Ambient',icon:'🌌'},{label:'House',value:'House',icon:'🏠'},{label:'Techno',value:'Techno',icon:'🔊'},{label:'Классика',value:'Classical',icon:'🎻'},{label:'Регги',value:'Reggae',icon:'🌴'},{label:'Фанк',value:'Funk',icon:'🪩'},{label:'Блюз',value:'Blues',icon:'🎹'},{label:'Country',value:'Country',icon:'🤠'},{label:'Latin',value:'Latin',icon:'💃'},{label:'Punk',value:'Punk',icon:'🧷'},{label:'Folk',value:'Folk',icon:'🪕'}];
+const GENRES=[{label:'Популярное в России',value:'__ru_popular__',icon:'🇷🇺'},{label:'Рэп / Хип-хоп',value:'Hip-Hop/Rap',icon:'🎤'},{label:'Поп',value:'Pop',icon:'🎵'},{label:'Рок',value:'Rock',icon:'🎸'},{label:'Электроника',value:'Electronic',icon:'🎧'},{label:'Металл',value:'Metal',icon:'🤘'},{label:'Альтернатива',value:'Alternative',icon:'⚡'},{label:'Джаз',value:'Jazz',icon:'🎷'},{label:'R&B / Soul',value:'R&B/Soul',icon:'💜'},{label:'Lo-Fi',value:'Lo-Fi',icon:'🌙'},{label:'Ambient',value:'Ambient',icon:'🌌'},{label:'House',value:'House',icon:'🏠'},{label:'Techno',value:'Techno',icon:'🔊'},{label:'Классика',value:'Classical',icon:'🎻'},{label:'Регги',value:'Reggae',icon:'🌴'},{label:'Фанк',value:'Funk',icon:'🪩'},{label:'Блюз',value:'Blues',icon:'🎹'},{label:'Country',value:'Country',icon:'🤠'},{label:'Latin',value:'Latin',icon:'💃'},{label:'Punk',value:'Punk',icon:'🧷'},{label:'Folk',value:'Folk',icon:'🪕'}];
 const $=id=>root.querySelector('#'+id);
 const audioUrl=t=>t.streamUrl||t.url||'';
 function fetchWithTimeout(url,options={},timeoutMs=10000){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer));}
@@ -129,20 +129,6 @@ function updatePlayerFavorite(){
 }
 function trackMenu(t){const action=prompt('Действие:\n1. Добавить в избранное\n2. Добавить в плейлист\n3. Удалить из моей музыки');if(action==='1'){t.favorite=true;}else if(action==='2'){if(!state.playlists.length){createPlaylist();}else{const n=prompt('Номер плейлиста:\n'+state.playlists.map((p,i)=>(i+1)+'. '+p.name).join('\n'));const p=state.playlists[Number(n)-1];if(p&&!p.trackIds.includes(t.id))p.trackIds.push(t.id);}}else if(action==='3'){state.library=state.library.filter(x=>x.id!==t.id);state.playlists.forEach(p=>p.trackIds=p.trackIds.filter(id=>id!==t.id));}save();renderPlaylists();renderLibrary();}
 function addToLibrary(t){if(state.library.some(x=>x.id===t.id)){status('Этот трек уже есть в твоей музыке.');return;}const copy={...t,favorite:false};state.library.unshift(copy);save();if(state.current&&state.current.id===t.id)$('musicPlayerFavorite').disabled=false;renderLibrary();status('Добавлено в «Мою музыку».');}
-function radioStationsFor(kind){
- const russian=[
-  {id:'radio-russian-hits',title:'Russian Hits',artist:'Радио Рекорд · Россия',streamUrl:'https://radiorecord.hostingradio.ru/russianhits96.aacp',fallbackUrls:['https://radiorecord.hostingradio.ru/rus96.aacp'],source:'radio',genre:'Прямой эфир 24/7',licenseLabel:'Прямой эфир · Радио Рекорд'},
-  {id:'radio-russian-mix',title:'Russian Mix',artist:'Радио Рекорд · Россия',streamUrl:'https://radiorecord.hostingradio.ru/rus96.aacp',fallbackUrls:['https://radiorecord.hostingradio.ru/russianhits96.aacp'],source:'radio',genre:'Прямой эфир 24/7',licenseLabel:'Прямой эфир · Радио Рекорд'},
-  {id:'radio-russian-winter',title:'Русская Зима',artist:'Радио Рекорд · Россия',streamUrl:'https://radiorecord.hostingradio.ru/ruszima96.aacp',fallbackUrls:['https://radiorecord.hostingradio.ru/russianhits96.aacp'],source:'radio',genre:'Прямой эфир 24/7',licenseLabel:'Прямой эфир · Радио Рекорд'}
- ];
- const record=[
-  {id:'radio-record-main',title:'Record',artist:'Радио Рекорд · Основной эфир',streamUrl:'https://radiorecord.hostingradio.ru/rr_main96.aacp',fallbackUrls:['https://hls-01-radiorecord.hostingradio.ru/record-msk/playlist.m3u8','https://icecast-record.cdnvideo.ru/record'],source:'radio',genre:'Прямой эфир 24/7',licenseLabel:'Прямой эфир · Радио Рекорд'},
-  {id:'radio-record-remix',title:'Record Remix',artist:'Радио Рекорд',streamUrl:'https://radiorecord.hostingradio.ru/rmx96.aacp',fallbackUrls:['https://radiorecord.hostingradio.ru/rr_main96.aacp'],source:'radio',genre:'Прямой эфир 24/7',licenseLabel:'Прямой эфир · Радио Рекорд'},
-  {id:'radio-record-big-hits',title:'Record Big Hits',artist:'Радио Рекорд',streamUrl:'https://radiorecord.hostingradio.ru/bighits96.aacp',fallbackUrls:['https://radiorecord.hostingradio.ru/rr_main96.aacp'],source:'radio',genre:'Прямой эфир 24/7',licenseLabel:'Прямой эфир · Радио Рекорд'},
-  {id:'radio-record-90s',title:'Супердискотека 90-х',artist:'Радио Рекорд',streamUrl:'https://radiorecord.hostingradio.ru/sd9096.aacp',fallbackUrls:['https://radiorecord.hostingradio.ru/rr_main96.aacp'],source:'radio',genre:'Прямой эфир 24/7',licenseLabel:'Прямой эфир · Радио Рекорд'}
- ];
- return (kind==='__ru_popular__'?russian:record).map(station=>({...station,sourceUrl:'https://radiorecord.ru/',duration:0,radio:true,local:false}));
-}
 async function search(e){
  e.preventDefault();
  const input=$('musicSearchInput');
@@ -153,21 +139,19 @@ async function search(e){
  box.replaceChildren(el('div','music-empty',selected?'Подбираем треки выбранного жанра…':'Ищем именно аудиозаписи, а не случайные веб-страницы…'));
  $('musicResultsTitle').textContent=selected?'Музыка по жанру':'Найденные аудиотреки';
  $('musicResultsCaption').textContent=selected?'Жанр: '+selected.label:'По запросу: '+term;
- status(selected?(selected.value==='__ru_popular__'?'Загружаем популярные русскоязычные песни…':selected.value==='__record_popular__'?'Загружаем отдельные танцевальные треки в стиле Радио Рекорд…':'Ищем полные аудиотреки в жанре «'+selected.label+'»…'):'Ищем доступные полные аудиотреки…');
+ status(selected?(selected.value==='__ru_popular__'?'Загружаем популярные русскоязычные песни…':'Ищем полные аудиотреки в жанре «'+selected.label+'»…'):'Ищем доступные полные аудиотреки…');
  try{
   const russianPopular=selected?.value==='__ru_popular__';
-  const recordPopular=selected?.value==='__record_popular__';
   const russianQueries=['Russian pop','Russian rap','Russian rock','Russian music'];
-  const recordQueries=['EDM','Dance','Trance','House','Progressive House','Big Room','Techno','Electro House'];
-  const settled=await Promise.allSettled(russianPopular?russianQueries.map(q=>searchAudius(q)):recordPopular?recordQueries.map(q=>searchAudius(q)):selected?[searchAudius(term)]:[searchAudius(term),searchInternetArchive(term),searchWikimedia(term)]);
+  const settled=await Promise.allSettled(russianPopular?russianQueries.map(q=>searchAudius(q)):selected?[searchAudius(term)]:[searchAudius(term),searchInternetArchive(term),searchWikimedia(term)]);
   const candidates=[];
   settled.forEach(result=>{if(result.status==='fulfilled'&&Array.isArray(result.value))candidates.push(...result.value);});
   const unique=[...new Map(candidates.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()];
-  let verified=await verifyFullTracks(unique.slice(0,(russianPopular||recordPopular)?80:30));
+  let verified=await verifyFullTracks(unique.slice(0,(russianPopular)?80:30));
   // Жанровый каталог публичный и не зависит от аккаунта. Если Audius пуст или его потоки
   // недоступны на конкретном устройстве/сети, пробуем независимые открытые каталоги.
   if(!verified.length&&selected){
-   const fallbackQueries=russianPopular?['Russian music','Russian pop','Russian rap','Russian rock']:recordPopular?['electronic dance music','trance house techno','EDM']:selected.value==='Hip-Hop/Rap'?['hip hop','rap']:selected.value==='R&B/Soul'?['R&B soul']:selected.value==='Lo-Fi'?['lofi','lo-fi']:selected.value==='Classical'?['classical music']:selected.value==='Electronic'?['electronic music','EDM']:selected.value==='Ambient'?['ambient music']:selected.value==='House'?['house music']:selected.value==='Techno'?['techno music']:[selected.label,selected.value].filter(Boolean);
+   const fallbackQueries=russianPopular?['Russian music','Russian pop','Russian rap','Russian rock']:selected.value==='Hip-Hop/Rap'?['hip hop','rap']:selected.value==='R&B/Soul'?['R&B soul']:selected.value==='Lo-Fi'?['lofi','lo-fi']:selected.value==='Classical'?['classical music']:selected.value==='Electronic'?['electronic music','EDM']:selected.value==='Ambient'?['ambient music']:selected.value==='House'?['house music']:selected.value==='Techno'?['techno music']:[selected.label,selected.value].filter(Boolean);
    const fallbackSettled=await Promise.allSettled([...fallbackQueries.slice(0,4).map(q=>searchAudius(q)),searchInternetArchive(fallbackQueries[0]),searchWikimedia(fallbackQueries[0])]);
    const fallbackTracks=[];
    fallbackSettled.forEach(result=>{if(result.status==='fulfilled'&&Array.isArray(result.value))fallbackTracks.push(...result.value);});
@@ -175,7 +159,7 @@ async function search(e){
    verified=await verifyFullTracks(fallbackUnique.slice(0,40));
   }
   verified.sort((a,b)=>{
-   if(russianPopular||recordPopular)return (b.popularity||0)-(a.popularity||0);
+   if(russianPopular)return (b.popularity||0)-(a.popularity||0);
    const q=term.toLowerCase();
    const score=t=>(selected?((t.genre||'').toLowerCase()===q?8:0):0)+((t.title||'').toLowerCase().includes(q)?4:0)+((t.artist||'').toLowerCase().includes(q)?3:0)+((t.genre||'').toLowerCase().includes(q)?2:0);
    return score(b)-score(a);
@@ -183,12 +167,12 @@ async function search(e){
   state.results=verified;
   box.replaceChildren();
   if(!verified.length){
-   box.append(el('div','music-empty',selected?(selected.value==='__ru_popular__'?'В каталоге пока не нашлось доступных полных русскоязычных треков. Попробуй позже.':selected.value==='__record_popular__'?'Пока не нашлось доступных полных треков в этой подборке. Попробуй позже.':'В каталоге пока нет проверенных полных треков в этом жанре. Попробуй соседнее направление или поиск по названию.'):'В музыкальных каталогах не нашлось проверенного полного аудиофайла. Мы не будем выдавать Википедию и обычные сайты за музыку. Попробуй добавить исполнителя к названию или изменить запрос.'));
-   status(selected?((selected.value==='__ru_popular__'||selected.value==='__record_popular__')?'Пока нет доступных полных треков в подборке.':'Для выбранного жанра пока нет доступных полных треков.'):'Нет доступных полных аудиотреков по этому запросу.');
+   box.append(el('div','music-empty',selected?(selected.value==='__ru_popular__'?'В каталоге пока не нашлось доступных полных русскоязычных треков. Попробуй позже.':'В каталоге пока нет проверенных полных треков в этом жанре. Попробуй соседнее направление или поиск по названию.'):'В музыкальных каталогах не нашлось проверенного полного аудиофайла. Мы не будем выдавать Википедию и обычные сайты за музыку. Попробуй добавить исполнителя к названию или изменить запрос.'));
+   status(selected?(selected.value==='__ru_popular__'?'Пока нет доступных полных треков в подборке.':'Для выбранного жанра пока нет доступных полных треков.'):'Нет доступных полных аудиотреков по этому запросу.');
    return;
   }
   verified.forEach(track=>box.append(trackRow(track,false)));
-  status(selected?(selected.value==='__ru_popular__'?'Подборка: '+verified.length+' отдельных русскоязычных треков. Сортировка по популярности в доступном каталоге.':selected.value==='__record_popular__'?'Подборка: '+verified.length+' отдельных электронных и танцевальных треков в стиле Радио Рекорд. Это не радиотрансляция.':'Найдено '+verified.length+' проверенных треков жанра «'+selected.label+'». ▶ запускает звук в плеере NEON.'):'Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
+  status(selected?(selected.value==='__ru_popular__'?'Подборка: '+verified.length+' отдельных русскоязычных треков. Сортировка по популярности в доступном каталоге.':'Найдено '+verified.length+' проверенных треков жанра «'+selected.label+'». ▶ запускает звук в плеере NEON.'):'Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
  }catch(err){
   box.replaceChildren(el('div','music-empty',err.message||'Не удалось найти аудиотреки.'));
   status('Поиск музыки не выполнен. Проверь соединение и повтори попытку.');
