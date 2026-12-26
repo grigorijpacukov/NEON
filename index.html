@@ -65,14 +65,26 @@
   }
   function loadApp() {
     var app = document.createElement('script');
-    app.src = './app.js?v=20261224-rollback-fix1';
+    app.src = './app.js?v=20261226-startup-opt1';
     app.onerror = function () { showBootError('Не загрузился файл приложения app.js. Проверь подключение и попробуй обновить страницу.'); };
     app.onload = function () {
       var features = document.createElement('script');
       features.src = './chat-personalization.js?v=20261225-1';
       features.onerror = function () { console.warn('NEON chat personalization could not be loaded'); };
       document.body.appendChild(features);
-      var music = document.createElement('script'); music.src = './music.js?v=20261226-ru-record3'; music.onerror = function(){ console.warn('NEON Music demo failed to load'); }; document.body.appendChild(music);
+      var musicLoaded = false;
+      window.__loadNeonMusic = function () {
+        if (musicLoaded) return;
+        musicLoaded = true;
+        var music = document.createElement('script');
+        music.src = './music.js?v=20261226-lazy1';
+        music.onerror = function () { musicLoaded = false; console.warn('NEON Music could not be loaded'); };
+        document.body.appendChild(music);
+      };
+      document.addEventListener('click', function (event) {
+        var tab = event.target && event.target.closest ? event.target.closest('.tab[data-tab="music"]') : null;
+        if (tab && window.__loadNeonMusic) window.__loadNeonMusic();
+      });
       readyTimer = window.setTimeout(function () {
         var auth = document.getElementById('auth');
         var main = document.getElementById('mainApp');
@@ -82,22 +94,44 @@
     };
     document.body.appendChild(app);
   }
-  function loadSupabase(url, fallback) {
-    var script = document.createElement('script');
+  function loadSupabaseFast() {
     var settled = false;
-    var timeout = window.setTimeout(function () { finish(false); }, 10000);
-    function finish(ok) {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      if (ok && window.supabase && window.supabase.createClient) { loadApp(); return; }
-      if (fallback) { loadSupabase('https://unpkg.com/@supabase/supabase-js@2', false); return; }
-      showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет и попробуй открыть NEON ещё раз.');
+    var failures = 0;
+    var urls = [
+      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+      'https://unpkg.com/@supabase/supabase-js@2'
+    ];
+    var timeout = window.setTimeout(function () {
+      if (!settled) {
+        settled = true;
+        showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет и попробуй открыть NEON ещё раз.');
+      }
+    }, 9000);
+    function failed() {
+      failures += 1;
+      if (!settled && failures >= urls.length) {
+        settled = true;
+        window.clearTimeout(timeout);
+        showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет и попробуй открыть NEON ещё раз.');
+      }
     }
-    script.src = url;
-    script.onload = function () { finish(true); };
-    script.onerror = function () { finish(false); };
-    document.head.appendChild(script);
+    urls.forEach(function (url) {
+      var script = document.createElement('script');
+      script.async = true;
+      script.src = url;
+      script.onload = function () {
+        if (settled) return;
+        if (window.supabase && window.supabase.createClient) {
+          settled = true;
+          window.clearTimeout(timeout);
+          loadApp();
+        } else {
+          failed();
+        }
+      };
+      script.onerror = failed;
+      document.head.appendChild(script);
+    });
   }
   window.addEventListener('error', function (event) {
     if (!window.__neonReady && event && event.message) showBootError('Ошибка запуска: ' + event.message);
@@ -108,7 +142,7 @@
       showBootError('Ошибка подключения: ' + (reason && reason.message ? reason.message : 'не удалось выполнить запрос'));
     }
   });
-  loadSupabase('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', true);
+  loadSupabaseFast();
   watchdog = window.setTimeout(function () {
     var auth = document.getElementById('auth');
     var main = document.getElementById('mainApp');
