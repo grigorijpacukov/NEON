@@ -37,12 +37,19 @@ module.exports = async function handler(req, res) {
     if (req.headers['if-none-match']) headers['If-None-Match'] = req.headers['if-none-match'];
     if (req.headers['if-modified-since']) headers['If-Modified-Since'] = req.headers['if-modified-since'];
 
-    const upstream = await fetch(target.toString(), {
-      method: req.method,
-      headers,
-      redirect: 'follow',
-      signal: AbortSignal.timeout(25000)
-    });
+    const controller = new AbortController();
+    const headerTimeout = setTimeout(() => controller.abort(), 15000);
+    let upstream;
+    try {
+      upstream = await fetch(target.toString(), {
+        method: req.method,
+        headers,
+        redirect: 'follow',
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(headerTimeout);
+    }
 
     let finalUrl;
     try { finalUrl = new URL(upstream.url); } catch (_) {}
