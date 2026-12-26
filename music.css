@@ -46,3 +46,14 @@
 .music-web-viewer-head a{color:#c9b5ff;text-decoration:none;white-space:nowrap}
 .music-web-viewer iframe{display:block;width:100%;height:min(68vh,620px);min-height:360px;border:1px solid #30384d;border-radius:11px;background:#080b12}
 .music-web-hint{margin:0;color:#9aa3b8;font-size:10px;line-height:1.45}
+
+
+/* NEON Music: refined previous/next transport controls */
+.music-queue-controls{display:flex;align-items:center;justify-content:center;gap:13px;margin:12px 0 9px;padding:2px 0;}
+.music-queue-controls .music-skip-btn{-webkit-appearance:none!important;appearance:none!important;display:grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;border:1px solid #7655a8!important;border-radius:50%!important;background:radial-gradient(circle at 30% 20%,#3b2b58 0,#211b34 72%)!important;color:#e8d7ff!important;font-size:17px!important;line-height:1!important;box-shadow:0 0 0 3px #a855ff0d,0 5px 16px #0005,0 0 13px #a855ff20!important;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease!important;}
+.music-queue-controls .music-skip-btn span{display:block;transform:translateY(-.5px);}
+.music-queue-controls .music-skip-btn:active{transform:scale(.92)!important;border-color:#c08aff!important;box-shadow:0 0 17px #a855ff55!important;}
+.music-queue-controls .music-skip-btn:focus-visible{outline:2px solid #c08aff!important;outline-offset:3px;}
+.music-autonext-label{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid #3c3653;border-radius:999px;background:linear-gradient(135deg,#211c32,#171c2b);color:#e0d7f0;font-size:12px;font-weight:650;letter-spacing:.1px;white-space:nowrap;}
+.music-autonext-label i{width:7px;height:7px;flex:none;border-radius:50%;background:#65e5c4;box-shadow:0 0 9px #65e5c4a8;}
+@media(max-width:380px){.music-queue-controls{gap:9px}.music-queue-controls .music-skip-btn{flex-basis:39px!important;width:39px!important;height:39px!important;min-width:39px!important;min-height:39px!important}.music-autonext-label{padding:0 9px;font-size:11px}}
