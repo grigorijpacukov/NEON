@@ -2,3 +2,7 @@
 
 /* The player is portaled to body so iOS momentum-scrolling containers cannot drag it with the page. */
 body:not(.neon-music-active) #musicPlayer{display:none!important}
+
+.music-rank{display:grid;place-items:center;flex:none;width:24px;color:#c18be7;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.music-open{display:grid;place-items:center;flex:none;width:30px;height:34px;border-radius:9px;color:#bfa0d4;text-decoration:none;font-size:18px}
+.music-open:active{background:#342044}
