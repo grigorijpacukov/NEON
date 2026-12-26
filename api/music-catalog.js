@@ -4,7 +4,7 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   const path = String(req.query.path || '');
-  if (!['/tracks/search', '/tracks/trending'].includes(path)) {
+  if (!['/tracks/search', '/tracks/trending'].includes(path) && !/^\/tracks\/[a-zA-Z0-9_-]{2,100}$/.test(path)) {
     return res.status(400).json({ error: 'Unsupported catalog endpoint' });
   }
 
