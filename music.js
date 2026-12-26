@@ -1,42 +1,155 @@
 (function(){
+'use strict';
 const root=document.getElementById('musicRoot');if(!root)return;
-const KEY='neon-music-demo-state';
-let state={connected:{vk:false,ym:false},tracks:[]},activeService=null,filter='all',current=null,files=[];
-try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')state={...state,...saved,connected:{...state.connected,...saved.connected},tracks:Array.isArray(saved.tracks)?saved.tracks:[]};}catch(_){}
+const STORE='neon-music-library-v1';
+const state={library:[],playlists:[],activePlaylist:'all',results:[],current:null,localUrls:[]};
 const $=id=>root.querySelector('#'+id);
-const providerName=s=>s==='ym'?'Яндекс Музыка':s==='vk'?'VK Музыка':'Файлы устройства';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(_){}}
-function parseYandex(url){const m=url.match(/album\/(\d+).*track\/(\d+)|track\/(\d+).*album\/(\d+)/i);return m?{album:m[1]||m[4],track:m[2]||m[3]}:null;}
+const audioUrl=t=>t.streamUrl||t.url||'';
+const activeStoreKey=()=>STORE+':'+(bridge()?.getUser?.()?.id||'guest');
+function youtubeIdFromUrl(raw){try{const u=new URL(raw);if(u.hostname==='youtu.be')return u.pathname.slice(1);return u.searchParams.get('v')||(u.pathname.split('/embed/')[1]||'').split(/[/?]/)[0]||null;}catch(_){return null;}}
+function load(){try{const x=JSON.parse(localStorage.getItem(activeStoreKey())||'{}');state.library=Array.isArray(x.library)?x.library.filter(t=>!t.local&&t.source!=='apple_music_preview'&&!String(t.streamUrl||'').includes('audio-ssl.itunes.apple.com')):[];state.playlists=Array.isArray(x.playlists)?x.playlists:[];}catch(_){}}
+function bridge(){return window.NEONMusicBridge||null;}
+async function loadCloud(){const b=bridge(),db=b?.getClient?.(),u=b?.getUser?.();if(!db||!u)return;status('Синхронизируем твою музыку…');try{const [tracks,lists]=await Promise.all([db.from('neon_music_library').select('*').eq('user_id',u.id).order('added_at',{ascending:false}),db.from('neon_music_playlists').select('*').eq('user_id',u.id).order('created_at',{ascending:true})]);if(tracks.error)throw tracks.error;if(lists.error)throw lists.error;const cloudTracks=(tracks.data||[]).filter(row=>row.source!=='apple_music_preview'&&!String(row.stream_url||'').includes('audio-ssl.itunes.apple.com')).map(row=>({id:row.track_key,title:row.title,artist:row.artist,source:row.source,sourceUrl:row.source_url,streamUrl:row.stream_url,youtubeId:row.source==='youtube'?youtubeIdFromUrl(row.source_url):null,licenseUrl:row.license_url,licenseLabel:row.license_label,artworkUrl:row.artwork_url,favorite:row.favorite,local:false}));const oldTracks=(JSON.parse(localStorage.getItem(activeStoreKey())||'{}').library||[]).filter(t=>!t.local&&t.source!=='apple_music_preview'&&!String(t.streamUrl||'').includes('audio-ssl.itunes.apple.com'));state.library=[...cloudTracks,...oldTracks.filter(t=>!cloudTracks.some(x=>x.id===t.id))];state.playlists=(lists.data||[]).map(row=>({id:row.id,name:row.name,trackIds:Array.isArray(row.track_keys)?row.track_keys:[]}));const oldLists=JSON.parse(localStorage.getItem(activeStoreKey())||'{}').playlists||[];for(const p of oldLists){if(!state.playlists.some(x=>x.name===p.name)){state.playlists.push({id:crypto.randomUUID(),name:p.name,trackIds:(p.trackIds||[])});}}await persistCloud();renderPlaylists();renderLibrary();status('Музыка синхронизирована с аккаунтом NEON.');}catch(e){console.warn('NEON Music cloud sync:',e);status('Не удалось синхронизировать медиатеку. Проверь, что обновление базы NEON применено.');}}
+async function persistCloud(){const b=bridge(),db=b?.getClient?.(),u=b?.getUser?.();if(!db||!u){status('Войди в NEON, чтобы синхронизировать музыку между устройствами.');return;}try{const rows=state.library.filter(t=>!t.local).map(t=>({user_id:u.id,track_key:t.id,title:t.title,artist:t.artist||'',source:t.source||'internet_archive',source_url:t.sourceUrl||'',stream_url:t.streamUrl||'',license_url:t.licenseUrl||null,license_label:t.licenseLabel||'',artwork_url:t.artworkUrl||null,favorite:!!t.favorite}));const {data:existingTracks,error:tracksReadError}=await db.from('neon_music_library').select('track_key').eq('user_id',u.id);if(tracksReadError)throw tracksReadError;const currentKeys=rows.map(r=>r.track_key);const removed=(existingTracks||[]).map(r=>r.track_key).filter(k=>!currentKeys.includes(k));if(removed.length){const {error}=await db.from('neon_music_library').delete().eq('user_id',u.id).in('track_key',removed);if(error)throw error;}if(rows.length){const {error}=await db.from('neon_music_library').upsert(rows,{onConflict:'user_id,track_key'});if(error)throw error;}const {data:existing,error:readError}=await db.from('neon_music_playlists').select('id').eq('user_id',u.id);if(readError)throw readError;const keep=state.playlists.map(p=>p.id).filter(id=>/^[0-9a-f-]{36}$/i.test(id));const remove=(existing||[]).filter(p=>!keep.includes(p.id)).map(p=>p.id);if(remove.length){const {error}=await db.from('neon_music_playlists').delete().in('id',remove);if(error)throw error;}for(const p of state.playlists){const id=/^[0-9a-f-]{36}$/i.test(p.id)?p.id:null;const row={...(id?{id}:{}),user_id:u.id,name:p.name,track_keys:p.trackIds||[]};const {data,error}=await db.from('neon_music_playlists').upsert(row,{onConflict:'id'}).select('id').single();if(error)throw error;if(!id)p.id=data.id;}localStorage.setItem(activeStoreKey(),JSON.stringify({library:state.library.filter(t=>!t.local),playlists:state.playlists}));}catch(e){console.warn('NEON Music save:',e);status('Не удалось сохранить в аккаунт. Проверь обновление базы данных.');}}
+function save(){try{localStorage.setItem(activeStoreKey(),JSON.stringify({library:state.library.filter(t=>!t.local),playlists:state.playlists}));}catch(e){status('Не удалось сохранить коллекцию на устройстве.');}persistCloud();}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+function status(msg){const n=$('musicStatus');if(n)n.textContent=msg;}
 function render(){
-root.innerHTML=`<div class="music-demo">
- <div class="music-hero"><div class="music-kicker">NEON SOUNDSPACE</div><h2>Вся музыка. В одном месте.</h2><p>Подключай музыкальные сервисы, собирай медиатеку и слушай музыку, не выходя из NEON.</p><span class="music-demo-pill">ПРЕДПРОСМОТР ФУНКЦИИ</span></div>
- <div class="music-section-title"><div><h3>Музыкальные аккаунты</h3><p>Выбери сервис для подключения</p></div></div>
- <div class="music-providers">
-  <div class="music-provider"><span class="music-provider-logo">ᴠκ</span><span class="music-provider-info"><strong>VK Музыка</strong><small>${state.connected.vk?'Демо-подключение':'Треки и плейлисты VK'}</small></span><button type="button" data-connect="vk">${state.connected.vk?'Отключить':'Подключить'}</button></div>
-  <div class="music-provider ym"><span class="music-provider-logo">Я</span><span class="music-provider-info"><strong>Яндекс Музыка</strong><small>${state.connected.ym?'Демо-подключение':'Твоя музыкальная коллекция'}</small></span><button type="button" data-connect="ym">${state.connected.ym?'Отключить':'Подключить'}</button></div>
- </div>
- <div class="music-library-head"><div><h3>Моя медиатека</h3><p id="musicLibraryCaption">Общая библиотека NEON</p></div><span class="music-library-count" id="musicCount">0 треков</span></div>
- <div class="music-filter"><button class="active" type="button" data-filter="all">Все</button><button type="button" data-filter="vk">VK Музыка</button><button type="button" data-filter="ym">Яндекс</button><button type="button" data-filter="local">Мои файлы</button></div>
- <div id="musicDemoList" class="music-list"></div>
- <div class="panel music-add-panel"><h3>Добавить музыку</h3><p class="music-muted">Выбери аудиофайлы на телефоне или добавь ссылку на трек.</p><div class="music-add-row"><label class="music-file-label" for="musicFiles">＋ Выбрать файлы</label><input id="musicFiles" type="file" accept="audio/*" multiple hidden><input id="musicUrl" type="url" placeholder="Ссылка на трек или плейлист"><button type="button" id="musicAdd">Добавить</button></div><p class="music-muted">Локальные файлы воспроизводятся прямо внутри NEON и не загружаются на сервер.</p></div>
- <div class="music-player" id="musicPlayer"><div class="music-player-top"><span class="music-player-art">♫</span><div><p class="music-player-title" id="musicNowTitle">Ничего не воспроизводится</p><p class="music-muted" id="musicNowArtist">Выбери трек из медиатеки</p></div></div><div id="musicEmbed" class="music-embed"><div class="music-empty">Здесь будет встроенный плеер выбранного сервиса.</div></div><audio id="musicAudio" controls preload="metadata"></audio></div>
- <div class="music-note"><b>Статус интеграций:</b> подключение VK/Яндекса в этой демо-версии имитируется. Реальный вход, импорт личной библиотеки и стриминг пока не реализованы: сервисы ограничивают сторонний доступ к аудиокаталогам. Для проверки интерфейса можно воспроизводить собственные аудиофайлы внутри NEON; публичные ссылки Яндекса могут открываться во встроенном плеере, если сервис разрешает встраивание.</div>
-</div>
-<div class="music-modal-backdrop hidden" id="musicConnectModal"><div class="music-connect-modal"><button class="music-modal-close" type="button" data-modal-close>×</button><div class="music-connect-icon" id="musicConnectIcon">♫</div><p class="music-kicker">ПОДКЛЮЧЕНИЕ СЕРВИСА</p><h3 id="musicConnectTitle">Подключить сервис</h3><p id="musicConnectText"></p><div class="music-modal-demo-warning">Это демонстрация интерфейса. Настоящая авторизация пока не настроена. Не вводи пароль, SMS-код или токен.</div><button class="music-action music-connect-confirm" type="button" id="musicConnectConfirm">Продолжить демо</button><button class="music-modal-cancel" type="button" data-modal-close>Отмена</button></div></div>`;
-renderTracks();
-root.querySelectorAll('[data-connect]').forEach(b=>b.onclick=()=>connectAction(b.dataset.connect));
-root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;root.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderTracks();});
-root.querySelectorAll('[data-modal-close]').forEach(b=>b.onclick=closeModal);
-$('musicConnectConfirm').onclick=()=>{if(!activeService)return;state.connected[activeService]=true;save();closeModal();render();};
-$('musicAdd').onclick=addLink;
-$('musicFiles').onchange=e=>{[...e.target.files].forEach(file=>{files.push({title:file.name.replace(/\.[^.]+$/,''),artist:'Файл на устройстве',service:'local',file,url:URL.createObjectURL(file)});});filter='local';root.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x.dataset.filter===filter));renderTracks();if(files.length)playTrack(files[files.length-1]);};
+root.innerHTML='<div class="music-demo neon-player">'+
+'<section class="music-hero"><div class="music-kicker">NEON ORIGINAL</div><h2>Твоя музыка. Твой ритм.</h2><p>Ищи музыку в открытом каталоге или добавляй ссылку на аудио из интернета. Коллекция синхронизируется с твоим аккаунтом NEON.</p><span class="music-demo-pill">NEON MUSIC PLAYER</span></section>'+
+'<form class="music-search" id="musicSearchForm"><span aria-hidden="true">⌕</span><input id="musicSearchInput" type="search" placeholder="Название, исполнитель или жанр…" autocomplete="off" aria-label="Поиск музыки"><button type="submit">Найти</button></form>'+
+'<div class="music-source-note">NEON ищет по всему интернету: по названию песни, группе или исполнителю. Страница найденного источника открывается во встроенном окне. Некоторые сайты запрещают встраивание или требуют авторизацию, поэтому воспроизведение зависит от правил самого источника.</div>'+
+'<section class="music-library-section"><div class="music-section-title"><div><h3>Моя музыка</h3><p>Треки, которые ты сохранил</p></div><span class="music-library-count" id="musicCount">0 треков</span></div>'+
+'<div class="music-library-tools"><button type="button" class="active" data-library="all">Все треки</button><button type="button" data-library="favorites">Избранное ♥</button><button type="button" data-library="local">Мои файлы</button><button type="button" id="createPlaylist">＋ Плейлист</button></div>'+
+'<div id="musicPlaylists" class="music-playlists"></div><div id="musicLibraryList" class="music-list"><div class="music-empty">Твоя медиатека пока пуста. Найди музыку выше и добавь понравившиеся треки.</div></div></section>'+
+'<section class="music-results-section"><div class="music-section-title"><div><h3 id="musicResultsTitle">Открой для себя музыку</h3><p id="musicResultsCaption">Введи название трека или исполнителя</p></div></div><div id="musicResults" class="music-list"><div class="music-empty">Начни поиск, чтобы найти музыку в интернете.</div></div><div id="musicWebViewer" class="music-web-viewer hidden"><div class="music-web-viewer-head"><b id="musicWebTitle">Музыкальный источник</b><a id="musicWebExternal" href="#" target="_blank" rel="noopener noreferrer">Открыть отдельно ↗</a></div><iframe id="musicWebFrame" title="Музыкальная страница внутри NEON" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe><p class="music-web-hint">Если страница не отображается, сайт запретил открытие во встроенном окне. Это ограничение источника, а не NEON.</p></div></section>'+
+'<section class="music-add-panel"><h3>Добавить музыку из интернета</h3><p class="music-muted">Вставь прямую ссылку на MP3/аудиофайл или ссылку на YouTube. Сохраняется ссылка и информация о треке, а не чужой файл.</p><div class="music-add-row"><input id="musicExternalUrl" type="url" placeholder="Ссылка на аудио или YouTube" autocomplete="url"><button type="button" id="musicAddUrl">Добавить ссылку</button><button type="button" id="musicYoutubeSearch">Искать на YouTube</button></div></section><section class="music-add-panel"><h3>Добавить свой аудиофайл</h3><p class="music-muted">Файл доступен в текущем сеансе браузера. Постоянная загрузка собственных файлов в облако будет отдельной функцией.</p><label class="music-file-label" for="musicLocalFiles">＋ Выбрать аудиофайлы</label><input id="musicLocalFiles" type="file" accept="audio/*" multiple hidden></section>'+
+'<div class="music-player" id="musicPlayer"><div class="music-player-top"><span class="music-player-art">♫</span><div class="music-player-meta"><p class="music-player-title" id="musicNowTitle">NEON MUSIC</p><p class="music-muted" id="musicNowArtist">Выбери трек и нажми воспроизвести</p></div><button id="musicPlayerFavorite" class="music-favorite" type="button" aria-label="В избранное" disabled>♡</button></div><div id="musicVideoPlayer" class="music-embed hidden"></div><audio id="musicAudio" controls preload="none"></audio><div class="music-player-foot"><span id="musicPlaybackStatus">Плеер готов</span><span>NEON</span></div></div>'+
+'<p class="music-status" id="musicStatus" role="status" aria-live="polite"></p>'+
+'<p class="music-legal-note">NEON сохраняет ссылки и данные треков в твоём аккаунте. Воспроизведение зависит от доступности источника и его правил. Не добавляй ссылки, которыми у тебя нет права пользоваться.</p></div>';
+$('musicSearchForm').addEventListener('submit',search);
+$('createPlaylist').addEventListener('click',createPlaylist);
+$('musicLocalFiles').addEventListener('change',addLocalFiles);$('musicAddUrl').addEventListener('click',addExternalUrl);$('musicYoutubeSearch').addEventListener('click',()=>{const q=$('musicSearchInput').value.trim();if(q)window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener');else status('Сначала введи название трека в поиск.');});
+$('musicPlayerFavorite').addEventListener('click',toggleCurrentFavorite);$('musicAudio').addEventListener('playing',()=>$('musicPlaybackStatus').textContent='Воспроизводится');$('musicAudio').addEventListener('error',()=>$('musicPlaybackStatus').textContent='Источник не смог отдать аудио. Попробуй другой трек.');
+root.querySelectorAll('[data-library]').forEach(b=>b.addEventListener('click',()=>{state.activePlaylist=b.dataset.library;root.querySelectorAll('[data-library]').forEach(x=>x.classList.toggle('active',x===b));renderLibrary();}));
+renderPlaylists();renderLibrary();
 }
-function connectAction(s){if(state.connected[s]){state.connected[s]=false;save();render();return;}activeService=s;$('musicConnectIcon').textContent=s==='vk'?'ᴠκ':'Я';$('musicConnectTitle').textContent='Подключить '+providerName(s);$('musicConnectText').textContent='В настоящей версии откроется официальный экран входа '+providerName(s)+'. После подтверждения доступа ты вернёшься в NEON.';$('musicConnectModal').classList.remove('hidden');}
-function closeModal(){const m=$('musicConnectModal');if(m)m.classList.add('hidden');activeService=null;}
-function rows(){return [...state.tracks,...files];}
-function renderTracks(){const list=$('musicDemoList');if(!list)return;list.innerHTML='';const visible=rows().filter(t=>filter==='all'||t.service===filter);$('musicCount').textContent=visible.length+' треков';$('musicLibraryCaption').textContent=Object.values(state.connected).filter(Boolean).length+' сервиса в демо · '+files.length+' локальных файлов';if(!visible.length){list.innerHTML='<div class="music-empty">Медиатека пока пуста. Добавь аудиофайл с телефона или ссылку на трек. Подключение музыкальных аккаунтов сейчас показано в демо-режиме.</div>';return;}visible.forEach(t=>{const row=document.createElement('div');row.className='music-track';const art=document.createElement('span');art.className='music-cover '+(t.service==='ym'?'ym':t.service==='vk'?'vk':'local');art.textContent=t.service==='ym'?'Я':t.service==='vk'?'ᴠκ':'♫';const info=document.createElement('span');info.className='music-track-info';const title=document.createElement('b');title.textContent=t.title;const sub=document.createElement('small');sub.textContent=(t.artist||'')+' · '+providerName(t.service);info.append(title,sub);const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Воспроизвести');play.onclick=()=>playTrack(t);const share=document.createElement('button');share.type='button';share.textContent='↗';share.title='Поделиться ссылкой';share.onclick=()=>shareTrack(t);row.append(art,info,play,share);list.append(row);});}
-function playTrack(t){current=t;$('musicNowTitle').textContent=t.title;$('musicNowArtist').textContent=(t.artist||'')+' · '+providerName(t.service);const audio=$('musicAudio'),embed=$('musicEmbed');audio.pause();audio.removeAttribute('src');audio.load();embed.innerHTML='';if(t.service==='local'&&t.url){audio.src=t.url;audio.classList.remove('hidden');audio.play().catch(()=>{});embed.innerHTML='<div class="music-muted">Локальное воспроизведение внутри NEON</div>';return;}audio.classList.add('hidden');const y=parseYandex(t.url||'');if(y){const f=document.createElement('iframe');f.allow='autoplay; encrypted-media; fullscreen';f.loading='lazy';f.title='Плеер Яндекс Музыки';f.src='https://music.yandex.ru/iframe/#track/'+y.track+'/'+y.album;embed.append(f);return;}const note=document.createElement('div');note.className='music-empty';note.textContent=t.service==='vk'?'VK не предоставляет публичный встроенный плеер для этой ссылки. Воспроизведение из VK пока недоступно внутри NEON.':'Для этой ссылки встроенный плеер недоступен.';embed.append(note);}
-function shareTrack(t){const text='🎵 '+t.title+'\n'+(t.url||'');const inp=document.querySelector('#messageInput'),chat=document.querySelector('#conversation');if(inp&&chat&&!chat.classList.contains('hidden')){inp.value=text;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.focus();return;}if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>alert('Ссылка скопирована. Открой чат и вставь её.')).catch(()=>alert(text));else alert(text);}
-function addLink(){const input=$('musicUrl'),url=input.value.trim();let service=null;if(/music\.yandex\.(ru|com)/i.test(url))service='ym';else if(/vk\.com|vk\.ru/i.test(url))service='vk';if(!service||!/^https:\/\//i.test(url)){alert('Вставь HTTPS-ссылку на трек или плейлист VK/Яндекс Музыки.');return;}if(state.tracks.some(t=>t.url===url)){alert('Эта ссылка уже добавлена.');return;}state.tracks.unshift({url,service,title:'Добавленная ссылка',artist:providerName(service)});save();input.value='';filter='all';root.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x.dataset.filter===filter));renderTracks();}
-render();
+function createPlaylist(){const name=prompt('Название плейлиста');if(!name||!name.trim())return;const p={id:crypto.randomUUID(),name:name.trim().slice(0,40),trackIds:[]};state.playlists.push(p);state.activePlaylist=p.id;save();renderPlaylists();renderLibrary();}
+function renderPlaylists(){const box=$('musicPlaylists');if(!box)return;box.replaceChildren();state.playlists.forEach(p=>{const b=el('button','music-playlist-chip'+(state.activePlaylist===p.id?' active':''),p.name+' · '+p.trackIds.length);b.type='button';b.addEventListener('click',()=>{state.activePlaylist=p.id;root.querySelectorAll('.music-playlist-chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderLibrary();});box.append(b);});}
+function renderLibrary(){const box=$('musicLibraryList');if(!box)return;box.replaceChildren();let items=state.library.filter(t=>{if(state.activePlaylist==='favorites')return t.favorite;if(state.activePlaylist==='local')return t.local;if(state.activePlaylist==='all')return true;const p=state.playlists.find(x=>x.id===state.activePlaylist);return p&&p.trackIds.includes(t.id);});$('musicCount').textContent=items.length+' треков';if(!items.length){box.append(el('div','music-empty',state.activePlaylist==='favorites'?'В избранном пока пусто.':'Здесь пока нет треков. Найди музыку и добавь её в коллекцию.'));return;}items.forEach(t=>box.append(trackRow(t,true)));}
+function formatDuration(value){const n=Math.max(0,Math.floor(Number(value)||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+async function verifyFullTrack(t){
+ if(!t||!t.streamUrl||!Number.isFinite(Number(t.duration))||Number(t.duration)<MIN_FULL_TRACK_SECONDS)return null;
+ return new Promise(resolve=>{
+  const audio=new Audio();let settled=false;
+  const finish=value=>{if(settled)return;settled=true;audio.removeAttribute('src');audio.load();resolve(value);};
+  const timer=setTimeout(()=>finish(null),10000);
+  audio.preload='metadata';
+  audio.addEventListener('loadedmetadata',()=>{
+   clearTimeout(timer);
+   const actual=Number(audio.duration),declared=Number(t.duration);
+   const tolerance=Math.max(8,declared*0.03);
+   if(Number.isFinite(actual)&&actual>=MIN_FULL_TRACK_SECONDS&&Math.abs(actual-declared)<=tolerance){
+    t.duration=actual;t.fullTrackVerified=true;finish(t);
+   }else finish(null);
+  },{once:true});
+  audio.addEventListener('error',()=>{clearTimeout(timer);finish(null);},{once:true});
+  audio.src=t.streamUrl;
+  audio.load();
+ });
+}
+async function verifyFullTracks(items){
+ const output=[];let cursor=0;
+ const workers=Array.from({length:5},async()=>{
+  while(cursor<items.length){
+   const index=cursor++;
+   const verified=await verifyFullTrack(items[index]);
+   if(verified)output.push(verified);
+  }
+ });
+ await Promise.all(workers);
+ return output;
+}
+function parseDuration(value){if(value==null)return 0;if(typeof value==='number')return value;const s=String(Array.isArray(value)?value[0]||'':value).trim();if(/^\\d+(?:\\.\\d+)?$/.test(s))return Number(s);const parts=s.split(':').map(Number);if(parts.some(x=>!Number.isFinite(x)))return 0;if(parts.length===2)return parts[0]*60+parts[1];if(parts.length===3)return parts[0]*3600+parts[1]*60+parts[2];return 0;}
+const MIN_FULL_TRACK_SECONDS=60;
+function trackRow(t,inLibrary){const row=el('div','music-track');const art=el('span','music-cover',t.local?'♫':'♪');const info=el('span','music-track-info');info.append(el('b','',t.title||'Без названия'),el('small','',(t.artist||'Неизвестный исполнитель')+' · '+(t.duration?formatDuration(t.duration)+' · ':'')+(t.genre?t.genre+' · ':'')+(t.licenseLabel||(t.local?'Файл устройства':'Открытая лицензия'))));const play=el('button','music-play-btn','▶');play.type='button';play.setAttribute('aria-label','Воспроизвести '+(t.title||''));play.addEventListener('click',()=>playTrack(t));row.append(art,info,play);if(inLibrary){const fav=el('button','music-track-action',t.favorite?'♥':'♡');fav.type='button';fav.title='Избранное';fav.addEventListener('click',()=>{t.favorite=!t.favorite;save();renderLibrary();});const more=el('button','music-track-action','⋯');more.type='button';more.title='Действия';more.addEventListener('click',()=>trackMenu(t));row.append(fav,more);}else{const add=el('button','music-add-track','＋');add.type='button';add.title='Добавить в мою музыку';add.addEventListener('click',()=>addToLibrary(t));row.append(add);}return row;}
+function trackMenu(t){const action=prompt('Действие:\n1. Добавить в избранное\n2. Добавить в плейлист\n3. Удалить из моей музыки');if(action==='1'){t.favorite=true;}else if(action==='2'){if(!state.playlists.length){createPlaylist();}else{const n=prompt('Номер плейлиста:\n'+state.playlists.map((p,i)=>(i+1)+'. '+p.name).join('\n'));const p=state.playlists[Number(n)-1];if(p&&!p.trackIds.includes(t.id))p.trackIds.push(t.id);}}else if(action==='3'){state.library=state.library.filter(x=>x.id!==t.id);state.playlists.forEach(p=>p.trackIds=p.trackIds.filter(id=>id!==t.id));}save();renderPlaylists();renderLibrary();}
+function addToLibrary(t){if(state.library.some(x=>x.id===t.id)){status('Этот трек уже есть в твоей музыке.');return;}const copy={...t,favorite:false};state.library.unshift(copy);save();if(state.current&&state.current.id===t.id)$('musicPlayerFavorite').disabled=false;renderLibrary();status('Добавлено в «Мою музыку».');}
+async function search(e){
+ e.preventDefault();
+ const input=$('musicSearchInput'),term=input.value.trim();
+ if(term.length<2){status('Введи хотя бы два символа для поиска.');return;}
+ const box=$('musicResults');
+ box.replaceChildren(el('div','music-empty','Ищем по всему интернету…'));
+ $('musicResultsTitle').textContent='Результаты интернет-поиска';
+ $('musicResultsCaption').textContent='По запросу: '+term;
+ status('Поисковик ищет страницы с этой песней или исполнителем…');
+ try{
+  const response=await fetch('/api/music-search?q='+encodeURIComponent(term),{headers:{'Accept':'application/json'}});
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||'Поисковик временно недоступен.');
+  const results=Array.isArray(payload.results)?payload.results:[];
+  box.replaceChildren();
+  if(!results.length){
+   box.append(el('div','music-empty','По этому запросу поисковик ничего не нашёл. Попробуй название песни вместе с исполнителем.'));
+   status('Совпадений не найдено.');
+   return;
+  }
+  results.forEach(item=>box.append(webResultRow(item)));
+  status('Найдено '+results.length+' страниц в интернете. Выбери источник для открытия внутри NEON.');
+ }catch(err){
+  box.replaceChildren(el('div','music-empty',err.message||'Не удалось выполнить интернет-поиск.'));
+  status('Поиск не выполнен. Проверь соединение и повтори попытку.');
+ }
+}
+function webResultRow(item){
+ const row=el('article','music-track music-web-result');
+ const art=el('span','music-cover','🌐');
+ const info=el('span','music-track-info');
+ info.append(el('b','',item.title||'Без названия'),el('small','',((item.domain||'Интернет')+' · '+(item.snippet||'Страница найдена поисковиком')).slice(0,240)));
+ const open=el('button','music-play-btn','▶');open.type='button';open.title='Открыть страницу внутри NEON';open.setAttribute('aria-label','Открыть '+(item.title||'результат')+' внутри NEON');open.addEventListener('click',()=>openWebResult(item));
+ const external=el('button','music-track-action','↗');external.type='button';external.title='Открыть источник отдельно';external.addEventListener('click',()=>window.open(item.url,'_blank','noopener,noreferrer'));
+ row.append(art,info,open,external);
+ return row;
+}
+function openWebResult(item){
+ const viewer=$('musicWebViewer'),frame=$('musicWebFrame'),title=$('musicWebTitle'),link=$('musicWebExternal');
+ if(!viewer||!frame)return;
+ title.textContent=item.title||'Музыкальный источник';
+ link.href=item.url;
+ frame.src='about:blank';
+ frame.src=item.url;
+ viewer.classList.remove('hidden');
+ viewer.scrollIntoView({behavior:'smooth',block:'start'});
+ status('Открываем источник внутри NEON. Если сайт запрещает встраивание, он покажет собственное ограничение.');
+}
+async function searchAudius(term){
+ const base='https://api.audius.co/v1';
+ const genres=['Electronic','Rock','Metal','Alternative','Hip-Hop/Rap','Experimental','Punk','Folk','Pop','Ambient','Soundtrack','World','Jazz','Acoustic','Funk','R&B/Soul','Devotional','Classical','Reggae','Country','Blues','Latin','Lo-Fi','Techno','Trap','House','Disco','Trance','Dubstep'];
+ const genre=genres.find(g=>g.toLowerCase()===term.trim().toLowerCase());
+ const params=new URLSearchParams({query:term,limit:'30',sort_method:'relevant'});
+ if(genre)params.set('genre',genre);
+ const res=await fetch(base+'/tracks/search?'+params.toString(),{headers:{'Accept':'application/json'}});
+ if(!res.ok)throw new Error('Audius: HTTP '+res.status);
+ const payload=await res.json();
+ const rows=Array.isArray(payload.data)?payload.data:[];
+ return rows.filter(x=>x&&x.id&&x.is_streamable!==false&&x.isStreamable!==false&&x.isStreamable!=='false').map(x=>{
+  const artist=x.user?.name||x.user?.handle||x.artist_name||'Неизвестный исполнитель';
+  const duration=Number(x.duration||0);
+  const art=x.artwork?.['480x480']||x.artwork?.['150x150']||null;
+  return{id:'audius-'+x.id,title:x.title||'Без названия',artist,source:'audius',sourceUrl:x.permalink||('https://audius.co/'),streamUrl:base+'/tracks/'+encodeURIComponent(x.id)+'/stream?preview=false',artworkUrl:art,genre:x.genre||'',duration,licenseUrl:null,licenseLabel:'Полный трек · Audius',local:false};
+ }).filter(x=>x.duration>=MIN_FULL_TRACK_SECONDS);
+}
+function searchTerms(value){return value.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu,' ').trim().split(/\s+/).filter(Boolean).slice(0,6);}
+async function searchInternetArchive(term){const words=searchTerms(term);const clauses=words.map(w=>'(title:'+luceneWord(w)+' OR creator:'+luceneWord(w)+' OR subject:'+luceneWord(w)+')');const q='mediatype:audio AND ('+clauses.join(' OR ')+')';const params=new URLSearchParams({q,rows:'35',page:'1',output:'json'});['identifier','title','creator','licenseurl','downloads'].forEach(field=>params.append('fl[]',field));const res=await fetch('https://archive.org/advancedsearch.php?'+params.toString());if(!res.ok)throw new Error('Internet Archive: HTTP '+res.status);const data=await res.json();const docs=(data.response&&data.response.docs)||[];const loaded=await Promise.all(docs.slice(0,24).map(loadAudioItem));return loaded.filter(Boolean);}
+function luceneWord(value){return '"'+value.replace(/[\\\"\\\\]/g,'')+'"';}
+async function searchWikimedia(term){const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:term,gsrnamespace:'6',gsrlimit:'30',prop:'imageinfo',iiprop:'url|extmetadata',format:'json',origin:'*'});const res=await fetch('https://commons.wikimedia.org/w/api.php?'+params.toString());if(!res.ok)throw new Error('Wikimedia Commons: HTTP '+res.status);const data=await res.json();const pages=Object.values(data.query?.pages||{});return pages.map(p=>{const info=p.imageinfo?.[0];if(!info?.url||!(/\.(mp3|ogg|oga|opus|flac|wav)$/i.test(info.url)))return null;const meta=info.extmetadata||{};const plain=x=>String(x?.value||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();const license=plain(meta.LicenseShortName)||'Лицензия не указана';const duration=parseDuration(meta.Duration?.value||meta.Duration);if(duration<MIN_FULL_TRACK_SECONDS)return null;const artist=plain(meta.Artist)||plain(meta.Credit)||'Wikimedia Commons';return{id:'commons-'+p.pageid,title:p.title.replace(/^File:/,''),artist,source:'wikimedia_commons',sourceUrl:p.fullurl||('https://commons.wikimedia.org/wiki/'+encodeURIComponent(p.title.replace(/ /g,'_'))),streamUrl:info.url,licenseUrl:plain(meta.LicenseUrl)||null,licenseLabel:license+' · проверь условия',duration,local:false};}).filter(Boolean);}
+function allowedLicense(value){const s=Array.isArray(value)?value.join(' '):String(value||'');return /creativecommons\.org\/licenses\/(by|by-sa)\/|creativecommons\.org\/publicdomain\/(zero|mark)\//i.test(s);}
+function licenseLabel(value){const s=String(value||'');if(/publicdomain\/zero/i.test(s))return 'CC0 · общественное достояние';if(/publicdomain\/mark/i.test(s))return 'Public Domain';if(/by-sa/i.test(s))return 'CC BY-SA · указать автора';if(/creativecommons\.org\/licenses\/by\//i.test(s))return 'CC BY · указать автора';return 'Лицензия не подтверждена · проверь источник';}
+async function loadAudioItem(doc){try{const r=await fetch('https://archive.org/metadata/'+encodeURIComponent(doc.identifier));if(!r.ok)return null;const m=await r.json();const files=Array.isArray(m.files)?m.files:[];const duration=parseDuration(m.metadata?.runtime||m.metadata?.length||m.metadata?.duration);if(duration<MIN_FULL_TRACK_SECONDS)return null;const candidates=files.filter(f=>/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i.test(f.name||'')&&!/__ia_thumb|sample|preview|_meta|\b30sec\b/i.test(f.name||'')&&Number(f.size||0)>100000).sort((a,b)=>{const score=f=>/\.mp3$/i.test(f.name)?3:/\.(ogg|oga|opus)$/i.test(f.name)?2:1;return score(b)-score(a)||Number(b.size||0)-Number(a.size||0);});if(!candidates.length)return null;const f=candidates[0];const artist=Array.isArray(doc.creator)?doc.creator.join(', '):(doc.creator||'Неизвестный исполнитель');const lic=Array.isArray(doc.licenseurl)?doc.licenseurl[0]:doc.licenseurl;return{id:'ia-'+doc.identifier+'-'+f.name,title:doc.title||f.name.split('/').pop().replace(/\\.[^.]+$/,''),artist,source:'internet_archive',streamUrl:'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+f.name.split('/').map(encodeURIComponent).join('/'),licenseUrl:lic,licenseLabel:licenseLabel(lic),duration,sourceUrl:'https://archive.org/details/'+encodeURIComponent(doc.identifier),local:false};}catch(_){return null;}}
+function playTrack(t){const audio=$('musicAudio'),video=$('musicVideoPlayer');state.current=t;if(t.youtubeId){audio.classList.add('hidden');video.classList.remove('hidden');video.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+t.youtubeId+'?autoplay=1&rel=0" title="YouTube music player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>';$('musicPlaybackStatus').textContent='YouTube player';$('musicNowTitle').textContent=t.title;$('musicNowArtist').textContent=t.artist||'YouTube';$('musicPlayerFavorite').disabled=!state.library.some(x=>x.id===t.id);return;}video.classList.add('hidden');video.replaceChildren();audio.classList.remove('hidden');if(!audioUrl(t)){status('Для этого трека нет прямого аудиофайла.');return;}$('musicNowTitle').textContent=t.title;$('musicNowArtist').textContent=t.artist||'Неизвестный исполнитель';$('musicPlaybackStatus').textContent='Загружаем аудио…';$('musicPlayerFavorite').disabled=!state.library.some(x=>x.id===t.id);$('musicPlayerFavorite').textContent=(state.library.find(x=>x.id===t.id)||{}).favorite?'♥':'♡';audio.src=audioUrl(t);audio.load();audio.play().then(()=>{$('musicPlaybackStatus').textContent='Воспроизводится';}).catch(()=>{$('musicPlaybackStatus').textContent='Нажми Play в плеере';});}
+function toggleCurrentFavorite(){if(!state.current)return;let t=state.library.find(x=>x.id===state.current.id);if(!t){addToLibrary(state.current);t=state.library.find(x=>x.id===state.current.id);}if(t){t.favorite=!t.favorite;save();$('musicPlayerFavorite').textContent=t.favorite?'♥':'♡';renderLibrary();}}
+function addExternalUrl(){const input=$('musicExternalUrl'),raw=input.value.trim();if(!raw){status('Вставь ссылку на аудио или YouTube.');return;}let url;try{url=new URL(raw);}catch(_){status('Ссылка выглядит некорректно.');return;}if(!['http:','https:'].includes(url.protocol)){status('Поддерживаются только HTTP/HTTPS ссылки.');return;}const yt=url.hostname==='youtu.be'||url.hostname==='youtube.com'||url.hostname.endsWith('.youtube.com');let t;if(yt){const id=url.hostname==='youtu.be'?url.pathname.slice(1):url.searchParams.get('v')||(url.pathname.match(/\/embed\/([^/?]+)/)||[])[1];if(!id||! /^[A-Za-z0-9_-]{11}$/.test(id)){status('Не удалось распознать ссылку YouTube.');return;}const title=prompt('Название трека или видео');if(!title)return;t={id:'youtube-'+id,title:title.trim(),artist:'YouTube',source:'youtube',sourceUrl:url.href,youtubeId:id,streamUrl:'',licenseLabel:'YouTube · оригинальный плеер'};}else if(/\.(mp3|m4a|aac|ogg|opus|wav|flac)(\?.*)?$/i.test(url.pathname+url.search)){const title=prompt('Название трека');if(!title)return;t={id:'url-'+btoa(unescape(encodeURIComponent(url.href))).replace(/[^a-z0-9]/gi,'').slice(0,80),title:title.trim(),artist:'Интернет-источник',source:'direct_audio',sourceUrl:url.href,streamUrl:url.href,licenseLabel:'Внешняя ссылка'};}else{status('Это не прямая аудиоссылка. Для YouTube вставь ссылку на видео, для других сайтов нужен прямой URL аудиофайла.');return;}addToLibrary(t);input.value='';}
+function addLocalFiles(e){[...e.target.files].forEach(file=>{const t={id:'local-'+Date.now()+'-'+Math.random().toString(36).slice(2),title:file.name.replace(/\.[^.]+$/,''),artist:'Файл на устройстве',streamUrl:URL.createObjectURL(file),local:true,licenseLabel:'Личный файл'};state.localUrls.push(t.streamUrl);state.library.unshift(t);});save();state.activePlaylist='local';root.querySelectorAll('[data-library]').forEach(b=>b.classList.toggle('active',b.dataset.library==='local'));renderLibrary();status('Файлы добавлены в твою медиатеку на этом устройстве.');e.target.value='';}
+load();render();window.addEventListener('neon:music-auth-ready',loadCloud);window.addEventListener('neon:music-signed-out',()=>{state.library=[];state.playlists=[];state.current=null;renderLibrary();renderPlaylists();status('Войди в NEON, чтобы открыть свою музыкальную коллекцию.');});if(window.NEONMusicBridge?.getUser?.())loadCloud();
 })();
