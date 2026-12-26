@@ -153,15 +153,7 @@ async function search(e){
  box.replaceChildren(el('div','music-empty',selected?'Подбираем треки выбранного жанра…':'Ищем именно аудиозаписи, а не случайные веб-страницы…'));
  $('musicResultsTitle').textContent=selected?'Музыка по жанру':'Найденные аудиотреки';
  $('musicResultsCaption').textContent=selected?'Жанр: '+selected.label:'По запросу: '+term;
- if(selected&&(selected.value==='__ru_popular__'||selected.value==='__record_popular__')){
-  const stations=radioStationsFor(selected.value);
-  state.results=stations;
-  box.replaceChildren();
-  stations.forEach(station=>box.append(trackRow(station,false)));
-  status(selected.value==='__ru_popular__'?'Российские радиопотоки загружены. Выбери станцию и нажми ▶.':'Станции Радио Рекорд загружены. Выбери эфир и нажми ▶.');
-  return;
- }
- status(selected?(selected.value==='__ru_popular__'?'Собираем популярные русскоязычные треки из каталога…':selected.value==='__record_popular__'?'Собираем танцевальные и электронные треки в духе Радио Рекорд…':'Ищем полные аудиотреки в жанре «'+selected.label+'»…'):'Ищем доступные полные аудиотреки…');
+ status(selected?(selected.value==='__ru_popular__'?'Загружаем популярные русскоязычные песни…':selected.value==='__record_popular__'?'Загружаем отдельные танцевальные треки в стиле Радио Рекорд…':'Ищем полные аудиотреки в жанре «'+selected.label+'»…'):'Ищем доступные полные аудиотреки…');
  try{
   const russianPopular=selected?.value==='__ru_popular__';
   const recordPopular=selected?.value==='__record_popular__';
@@ -196,7 +188,7 @@ async function search(e){
    return;
   }
   verified.forEach(track=>box.append(trackRow(track,false)));
-  status(selected?(selected.value==='__ru_popular__'?'Подборка: '+verified.length+' полных русскоязычных треков из каталога Audius. Сортировка по популярности внутри источника.':selected.value==='__record_popular__'?'Подборка: '+verified.length+' полных электронных и танцевальных треков в стиле Радио Рекорд. Сортировка по популярности Audius, это не официальный чарт радиостанции.':'Найдено '+verified.length+' проверенных треков жанра «'+selected.label+'». ▶ запускает звук в плеере NEON.'):'Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
+  status(selected?(selected.value==='__ru_popular__'?'Подборка: '+verified.length+' отдельных русскоязычных треков. Сортировка по популярности в доступном каталоге.':selected.value==='__record_popular__'?'Подборка: '+verified.length+' отдельных электронных и танцевальных треков в стиле Радио Рекорд. Это не радиотрансляция.':'Найдено '+verified.length+' проверенных треков жанра «'+selected.label+'». ▶ запускает звук в плеере NEON.'):'Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
  }catch(err){
   box.replaceChildren(el('div','music-empty',err.message||'Не удалось найти аудиотреки.'));
   status('Поиск музыки не выполнен. Проверь соединение и повтори попытку.');
@@ -279,22 +271,30 @@ function openWebResult(item){
  status('Открываем источник внутри NEON. Если сайт запрещает встраивание, он покажет собственное ограничение.');
 }
 async function searchAudius(term){
- const base='https://api.audius.co/v1';
+ const providers=['https://discoveryprovider.audius.co/v1','https://api.audius.co/v1'];
  const genres=['Electronic','Rock','Metal','Alternative','Hip-Hop/Rap','Experimental','Punk','Folk','Pop','Ambient','Soundtrack','World','Jazz','Acoustic','Funk','R&B/Soul','Devotional','Classical','Reggae','Country','Blues','Latin','Lo-Fi','Techno','Trap','House','Disco','Trance','Dubstep'];
  const genre=genres.find(g=>g.toLowerCase()===term.trim().toLowerCase());
  const params=new URLSearchParams({query:term,limit:'30',sort_method:'relevant'});
  if(genre)params.set('genre',genre);
- const res=await fetchWithTimeout(base+'/tracks/search?'+params.toString(),{headers:{'Accept':'application/json'}},9000);
- if(!res.ok)throw new Error('Audius: HTTP '+res.status);
- const payload=await res.json();
- const rows=Array.isArray(payload.data)?payload.data:[];
- return rows.filter(x=>x&&x.id&&x.is_streamable!==false&&x.isStreamable!==false&&x.isStreamable!=='false').map(x=>{
-  const artist=x.user?.name||x.user?.handle||x.artist_name||'Неизвестный исполнитель';
-  const duration=Number(x.duration||0);
-  const popularity=Number(x.play_count||x.favorite_count||0);
-  const art=x.artwork?.['480x480']||x.artwork?.['150x150']||null;
-  return{id:'audius-'+x.id,title:x.title||'Без названия',artist,source:'audius',sourceUrl:x.permalink||('https://audius.co/'),streamUrl:base+'/tracks/'+encodeURIComponent(x.id)+'/stream?preview=false',artworkUrl:art,genre:x.genre||'',duration,popularity,licenseUrl:null,licenseLabel:'Полный трек · Audius',local:false};
- }).filter(x=>x.duration>=MIN_FULL_TRACK_SECONDS);
+ let lastError=null;
+ for(const base of providers){
+  try{
+   const res=await fetchWithTimeout(base+'/tracks/search?'+params.toString(),{headers:{'Accept':'application/json'}},7000);
+   if(!res.ok)throw new Error('Audius: HTTP '+res.status);
+   const payload=await res.json();
+   const rows=Array.isArray(payload.data)?payload.data:[];
+   const tracks=rows.filter(x=>x&&x.id&&x.is_streamable!==false&&x.isStreamable!==false&&x.isStreamable!=='false').map(x=>{
+    const artist=x.user?.name||x.user?.handle||x.artist_name||'Неизвестный исполнитель';
+    const duration=Number(x.duration||0);
+    const popularity=Number(x.play_count||x.favorite_count||0);
+    const art=x.artwork?.['480x480']||x.artwork?.['150x150']||null;
+    return{id:'audius-'+x.id,title:x.title||'Без названия',artist,source:'audius',sourceUrl:x.permalink||('https://audius.co/'),streamUrl:base+'/tracks/'+encodeURIComponent(x.id)+'/stream?preview=false',artworkUrl:art,genre:x.genre||'',duration,popularity,licenseUrl:null,licenseLabel:'Полный трек · Audius',local:false};
+   }).filter(x=>x.duration>=MIN_FULL_TRACK_SECONDS);
+   if(tracks.length)return tracks;
+  }catch(error){lastError=error;}
+ }
+ if(lastError)throw lastError;
+ return [];
 }
 function searchTerms(value){return value.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu,' ').trim().split(/\s+/).filter(Boolean).slice(0,6);}
 async function searchInternetArchive(term){const words=searchTerms(term);const clauses=words.map(w=>'(title:'+luceneWord(w)+' OR creator:'+luceneWord(w)+' OR subject:'+luceneWord(w)+')');const q='mediatype:audio AND ('+clauses.join(' OR ')+')';const params=new URLSearchParams({q,rows:'35',page:'1',output:'json'});['identifier','title','creator','licenseurl','downloads'].forEach(field=>params.append('fl[]',field));const res=await fetchWithTimeout('https://archive.org/advancedsearch.php?'+params.toString(),{},9000);if(!res.ok)throw new Error('Internet Archive: HTTP '+res.status);const data=await res.json();const docs=(data.response&&data.response.docs)||[];const loaded=await Promise.all(docs.slice(0,24).map(loadAudioItem));return loaded.filter(Boolean);}
