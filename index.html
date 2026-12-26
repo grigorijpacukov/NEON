@@ -77,7 +77,7 @@
         if (musicLoaded) return;
         musicLoaded = true;
         var music = document.createElement('script');
-        music.src = './music.js?v=20261226-lazy1';
+        music.src = './music.js?v=20261227-proxy1';
         music.onerror = function () { musicLoaded = false; console.warn('NEON Music could not be loaded'); };
         document.body.appendChild(music);
       };
@@ -98,8 +98,8 @@
     var settled = false;
     var failures = 0;
     var urls = [
-      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-      'https://unpkg.com/@supabase/supabase-js@2'
+      '/api/music-proxy?url=' + encodeURIComponent('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'),
+      '/api/music-proxy?url=' + encodeURIComponent('https://unpkg.com/@supabase/supabase-js@2')
     ];
     var timeout = window.setTimeout(function () {
       if (!settled) {
