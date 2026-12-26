@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090910">
+<title>NEON · Open Music Demo</title>
+<style>
+:root{color-scheme:dark;--bg:#090910;--panel:#13131e;--line:#28283a;--muted:#9292aa;--violet:#a56bff;--cyan:#51e6ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#292044 0,transparent 55%),var(--bg);color:#f7f5ff;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:22px 16px 40px}.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#9a5cff,#4bceff);display:grid;place-items:center;font-weight:900;color:#080812;box-shadow:0 0 28px #985aff55}.brand{font-weight:850;letter-spacing:.18em}.sub{color:var(--muted);font-size:12px;margin-top:3px}.pill{margin-left:auto;border:1px solid #326b60;color:#80e7c2;border-radius:99px;padding:7px 10px;font-size:11px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.04;margin:0 0 10px;letter-spacing:-.04em}.lead{color:#b6b3c9;line-height:1.55;max-width:680px;margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.stat{background:#12121d;border:1px solid var(--line);border-radius:16px;padding:13px}.stat b{display:block;font-size:19px}.stat span{color:var(--muted);font-size:11px}
+.notice{background:#171326;border:1px solid #574080;border-radius:14px;padding:13px 15px;color:#d9cff4;font-size:13px;line-height:1.5;margin:18px 0}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0 18px}.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid #39364e;background:#171724;color:white;border-radius:12px;padding:11px 15px;font-weight:650}.btn.primary{background:linear-gradient(110deg,#8d4eff,#555bff);border:0}
+.framebox{border:1px solid #343148;border-radius:18px;overflow:hidden;background:#0f0f18;box-shadow:0 20px 70px #0008}.framehead{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--line);font-size:13px}.framehead small{color:var(--muted)}iframe{display:block;width:100%;height:min(76vh,760px);min-height:570px;border:0;background:#0c0c13}
+.foot{color:var(--muted);font-size:12px;line-height:1.5;margin:16px 2px}.foot a{color:#bba2ff}
+@media(max-width:560px){.wrap{padding:16px 12px 30px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:16px}.stat span{font-size:10px}.pill{font-size:10px;padding:6px 8px}iframe{height:74vh;min-height:520px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <header class="top"><div class="logo">N</div><div><div class="brand">NEON MUSIC</div><div class="sub">OPEN CATALOG · TEST BUILD</div></div><div class="pill">ТЕСТОВАЯ ДЕМКА</div></header>
+ <h1>Музыка, которую<br>можно слушать свободно.</h1>
+ <p class="lead">Проверяем альтернативный каталог независимой и свободно лицензированной музыки. Без аккаунта, без коротких рекламных превью и без подключения к VK или Яндекс Музыке.</p>
+ <section class="stats">
+  <div class="stat"><b>5 404</b><span>трека в открытом каталоге Muxiv*</span></div>
+  <div class="stat"><b>CC / PD</b><span>открытые лицензии с условиями</span></div>
+  <div class="stat"><b>48–128</b><span>кбит/с доступные потоки</span></div>
+ </section>
+ <div class="notice"><b>Важно:</b> это тест источника, а не финальный встроенный NEON-плеер. Каталог размещён Muxiv и содержит музыку разных стран. Русскоязычная подборка может быть небольшой. Сам факт доступности сайта не гарантирует, что он одинаково быстро откроется у всех российских операторов без VPN.</div>
+ <div class="actions">
+  <a class="btn primary" href="https://www.muxiv.com/free?genre=russian&lang=ru&use=commercial" target="_blank" rel="noopener">Открыть русскоязычный каталог ↗</a>
+  <a class="btn" href="https://www.muxiv.com/browse" target="_blank" rel="noopener">Жанры ↗</a>
+  <a class="btn" href="https://www.muxiv.com/status" target="_blank" rel="noopener">Статус каталога ↗</a>
+ </div>
+ <section class="framebox">
+  <div class="framehead"><span>Открытый каталог Muxiv</span><small>внешний источник · проигрыватель источника</small></div>
+  <iframe src="https://www.muxiv.com/free?genre=russian&lang=ru&use=commercial" title="Открытый музыкальный каталог Muxiv" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+ </section>
+ <p class="foot">* Число треков взято со страницы статуса Muxiv на момент подготовки демо. Muxiv указывает, что его открытый каталог содержит CC-BY, CC-BY-SA, CC0 и Public Domain; условия атрибуции нужно сохранять для каждого трека. Источник: <a href="https://www.muxiv.com/status" target="_blank" rel="noopener">muxiv.com/status</a> · <a href="https://www.muxiv.com/legal" target="_blank" rel="noopener">правила и лицензии</a>.<br>Эта демка изолирована в отдельной ветке. Основная версия NEON не меняется.</p>
+</main>
+</body>
+</html>
