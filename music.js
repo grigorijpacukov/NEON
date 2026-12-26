@@ -2,7 +2,7 @@
 'use strict';
 const root=document.getElementById('musicRoot');if(!root)return;
 const STORE='neon-music-library-v1';
-const state={library:[],playlists:[],activePlaylist:'all',results:[],current:null,queue:[],queueIndex:-1,advancePending:false,localUrls:[],selectedGenre:null};
+const state={library:[],playlists:[],activePlaylist:'all',results:[],recommendations:[],current:null,queue:[],queueIndex:-1,advancePending:false,localUrls:[],selectedGenre:null};
 const GENRES=[{label:'Рэп / Хип-хоп',value:'Hip-Hop/Rap',icon:'🎤'},{label:'Поп',value:'Pop',icon:'🎵'},{label:'Рок',value:'Rock',icon:'🎸'},{label:'Электроника',value:'Electronic',icon:'🎧'},{label:'Металл',value:'Metal',icon:'🤘'},{label:'Альтернатива',value:'Alternative',icon:'⚡'},{label:'Джаз',value:'Jazz',icon:'🎷'},{label:'R&B / Soul',value:'R&B/Soul',icon:'💜'},{label:'Lo-Fi',value:'Lo-Fi',icon:'🌙'},{label:'Ambient',value:'Ambient',icon:'🌌'},{label:'House',value:'House',icon:'🏠'},{label:'Techno',value:'Techno',icon:'🔊'},{label:'Классика',value:'Classical',icon:'🎻'},{label:'Регги',value:'Reggae',icon:'🌴'},{label:'Фанк',value:'Funk',icon:'🪩'},{label:'Блюз',value:'Blues',icon:'🎹'},{label:'Country',value:'Country',icon:'🤠'},{label:'Latin',value:'Latin',icon:'💃'},{label:'Punk',value:'Punk',icon:'🧷'},{label:'Folk',value:'Folk',icon:'🪕'}];
 const $=id=>root.querySelector('#'+id);
 const audioUrl=t=>t.streamUrl||t.url||'';
@@ -20,6 +20,7 @@ root.innerHTML='<div class="music-demo neon-player">'+
 '<section class="music-hero"><div class="music-kicker">NEON ORIGINAL</div><h2>Твоя музыка. Твой ритм.</h2><p>Ищи музыку в открытом каталоге или добавляй ссылку на аудио из интернета. Коллекция синхронизируется с твоим аккаунтом NEON.</p><span class="music-demo-pill">NEON MUSIC PLAYER</span></section>'+
 '<form class="music-search" id="musicSearchForm"><span aria-hidden="true">⌕</span><input id="musicSearchInput" type="search" placeholder="Название, исполнитель или жанр…" autocomplete="off" aria-label="Поиск музыки"><button type="submit">Найти</button></form>'+
 '<section class="music-genres"><div class="music-section-title"><div><h3>Выбери жанр</h3><p>Подборка полноформатных треков по направлению</p></div><button type="button" class="music-genre-clear" id="musicGenreClear" disabled>Сбросить</button></div><div class="music-genre-grid" id="musicGenreGrid"></div></section>'+
+'<section class="music-recommendations"><div class="music-section-title"><div><h3>Для тебя</h3><p id="musicRecommendCaption">Подборка на основе твоей музыки</p></div><button type="button" id="musicBuildMix" class="music-mix-button">✦ Собрать микс</button></div><div id="musicRecommendations" class="music-list"><div class="music-empty">Сохрани несколько любимых треков, и NEON подберёт похожую музыку.</div></div><button type="button" id="musicSaveMix" class="music-save-mix" disabled>＋ Сохранить подборку в плейлист</button></section>'+
 '<div class="music-source-note">NEON ищет по всему интернету: по названию песни, группе или исполнителю. Страница найденного источника открывается во встроенном окне. Некоторые сайты запрещают встраивание или требуют авторизацию, поэтому воспроизведение зависит от правил самого источника.</div>'+
 '<section class="music-library-section"><div class="music-section-title"><div><h3>Моя музыка</h3><p>Треки, которые ты сохранил</p></div><span class="music-library-count" id="musicCount">0 треков</span></div>'+
 '<div class="music-library-tools"><button type="button" class="active" data-library="all">Все треки</button><button type="button" data-library="favorites">Избранное ♥</button><button type="button" data-library="local">Мои файлы</button><button type="button" id="createPlaylist">＋ Плейлист</button></div>'+
@@ -30,6 +31,8 @@ root.innerHTML='<div class="music-demo neon-player">'+
 '<p class="music-status" id="musicStatus" role="status" aria-live="polite"></p>'+
 '<p class="music-legal-note">NEON сохраняет ссылки и данные треков в твоём аккаунте. Воспроизведение зависит от доступности источника и его правил. Не добавляй ссылки, которыми у тебя нет права пользоваться.</p></div>';
 $('musicSearchForm').addEventListener('submit',search);
+$('musicBuildMix').addEventListener('click',buildPersonalMix);
+$('musicSaveMix').addEventListener('click',savePersonalMix);
 $('musicSearchInput').addEventListener('input',()=>{if(state.selectedGenre){state.selectedGenre=null;renderGenres();}});
 $('musicGenreClear').addEventListener('click',()=>{state.selectedGenre=null;renderGenres();$('musicResultsTitle').textContent='Открой для себя музыку';$('musicResultsCaption').textContent='Введи название трека или исполнителя';$('musicResults').replaceChildren(el('div','music-empty','Выбери жанр или начни поиск по названию.'));status('Фильтр по жанру сброшен.');});
 renderGenres();
@@ -115,6 +118,47 @@ async function search(e){
   box.replaceChildren(el('div','music-empty',err.message||'Не удалось найти аудиотреки.'));
   status('Поиск музыки не выполнен. Проверь соединение и повтори попытку.');
  }
+}
+async function buildPersonalMix(){
+ const source=state.library.filter(t=>!t.local);
+ const liked=source.filter(t=>t.favorite);
+ const basis=liked.length?liked:source;
+ const box=$('musicRecommendations');
+ if(!basis.length){box.replaceChildren(el('div','music-empty','Пока мало данных для рекомендаций. Добавь в «Мою музыку» несколько треков и отметь любимые сердечком.'));$('musicRecommendCaption').textContent='Нужно немного твоих музыкальных предпочтений';$('musicSaveMix').disabled=true;return;}
+ const genreCounts=new Map(),artistCounts=new Map();
+ basis.forEach(t=>{if(t.genre)genreCounts.set(t.genre,(genreCounts.get(t.genre)||0)+1);if(t.artist)artistCounts.set(t.artist,(artistCounts.get(t.artist)||0)+1);});
+ const topGenre=[...genreCounts].sort((a,b)=>b[1]-a[1])[0]?.[0];
+ const topArtist=[...artistCounts].sort((a,b)=>b[1]-a[1])[0]?.[0];
+ const query=topGenre||topArtist;
+ $('musicRecommendCaption').textContent=topGenre?'На основе любимого жанра: '+topGenre:'На основе исполнителя: '+(topArtist||'твоей медиатеки');
+ box.replaceChildren(el('div','music-empty','Подбираем похожие полноформатные треки…'));
+ $('musicSaveMix').disabled=true;
+ status('NEON анализирует твою медиатеку и ищет похожую музыку…');
+ try{
+  const found=await searchAudius(query);
+  const known=new Set(state.library.map(t=>t.id));
+  const candidates=found.filter(t=>!known.has(t.id)).slice(0,24);
+  const verified=await verifyFullTracks(candidates);
+  state.recommendations=verified.slice(0,12);
+  box.replaceChildren();
+  if(!state.recommendations.length){box.append(el('div','music-empty','Пока не нашлось подходящих полных треков. Добавь ещё несколько песен в медиатеку и попробуй снова.'));status('Не удалось собрать рекомендации по этому вкусу.');return;}
+  state.recommendations.forEach(t=>box.append(trackRow(t,false)));
+  $('musicSaveMix').disabled=false;
+  status('Готово: '+state.recommendations.length+' рекомендаций на основе твоей музыки.');
+ }catch(err){box.replaceChildren(el('div','music-empty','Не удалось загрузить рекомендации. Попробуй ещё раз позже.'));status('Сервис рекомендаций временно недоступен.');}
+}
+function savePersonalMix(){
+ if(!state.recommendations.length)return;
+ const stamp=new Date().toLocaleDateString('ru-RU');
+ const name='Мой микс · '+stamp;
+ const existing=state.playlists.find(p=>p.name===name);
+ const playlist=existing||{id:crypto.randomUUID(),name,trackIds:[]};
+ state.recommendations.forEach(t=>{if(!state.library.some(x=>x.id===t.id))state.library.unshift({...t,favorite:false});if(!playlist.trackIds.includes(t.id))playlist.trackIds.push(t.id);});
+ if(!existing)state.playlists.unshift(playlist);
+ state.activePlaylist=playlist.id;
+ save();renderPlaylists();renderLibrary();
+ root.querySelectorAll('[data-library]').forEach(b=>b.classList.remove('active'));
+ status('Персональный микс сохранён в «Мою музыку» и синхронизируется с аккаунтом NEON.');
 }
 function renderGenres(){
  const box=$('musicGenreGrid');if(!box)return;box.replaceChildren();
