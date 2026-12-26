@@ -98,8 +98,8 @@
     var settled = false;
     var failures = 0;
     var urls = [
-      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-      'https://unpkg.com/@supabase/supabase-js@2'
+      '/api/music-proxy?url=' + encodeURIComponent('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'),
+      '/api/music-proxy?url=' + encodeURIComponent('https://unpkg.com/@supabase/supabase-js@2')
     ];
     var timeout = window.setTimeout(function () {
       if (!settled) {
