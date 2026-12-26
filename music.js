@@ -80,26 +80,37 @@ async function search(e){
  const input=$('musicSearchInput'),term=input.value.trim();
  if(term.length<2){status('Введи хотя бы два символа для поиска.');return;}
  const box=$('musicResults');
- box.replaceChildren(el('div','music-empty','Ищем по всему интернету…'));
- $('musicResultsTitle').textContent='Результаты интернет-поиска';
+ box.replaceChildren(el('div','music-empty','Ищем именно аудиозаписи, а не случайные веб-страницы…'));
+ $('musicResultsTitle').textContent='Найденные аудиотреки';
  $('musicResultsCaption').textContent='По запросу: '+term;
- status('Поисковик ищет страницы с этой песней или исполнителем…');
+ status('Ищем доступные полные аудиотреки…');
  try{
-  const response=await fetch('/api/music-search?q='+encodeURIComponent(term),{headers:{'Accept':'application/json'}});
-  const payload=await response.json();
-  if(!response.ok)throw new Error(payload.error||'Поисковик временно недоступен.');
-  const results=Array.isArray(payload.results)?payload.results:[];
+  const settled=await Promise.allSettled([
+   searchAudius(term),
+   searchInternetArchive(term),
+   searchWikimedia(term)
+  ]);
+  const candidates=[];
+  settled.forEach(result=>{if(result.status==='fulfilled'&&Array.isArray(result.value))candidates.push(...result.value);});
+  const unique=[...new Map(candidates.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()];
+  const verified=await verifyFullTracks(unique.slice(0,30));
+  verified.sort((a,b)=>{
+   const q=term.toLowerCase();
+   const score=t=>((t.title||'').toLowerCase().includes(q)?4:0)+((t.artist||'').toLowerCase().includes(q)?3:0)+((t.genre||'').toLowerCase().includes(q)?2:0);
+   return score(b)-score(a);
+  });
+  state.results=verified;
   box.replaceChildren();
-  if(!results.length){
-   box.append(el('div','music-empty','По этому запросу поисковик ничего не нашёл. Попробуй название песни вместе с исполнителем.'));
-   status('Совпадений не найдено.');
+  if(!verified.length){
+   box.append(el('div','music-empty','В музыкальных каталогах не нашлось проверенного полного аудиофайла. Мы не будем выдавать Википедию и обычные сайты за музыку. Попробуй добавить исполнителя к названию или изменить запрос.'));
+   status('Нет доступных полных аудиотреков по этому запросу.');
    return;
   }
-  results.forEach(item=>box.append(webResultRow(item)));
-  status('Найдено '+results.length+' страниц в интернете. Выбери источник для открытия внутри NEON.');
+  verified.forEach(track=>box.append(trackRow(track,false)));
+  status('Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
  }catch(err){
-  box.replaceChildren(el('div','music-empty',err.message||'Не удалось выполнить интернет-поиск.'));
-  status('Поиск не выполнен. Проверь соединение и повтори попытку.');
+  box.replaceChildren(el('div','music-empty',err.message||'Не удалось найти аудиотреки.'));
+  status('Поиск музыки не выполнен. Проверь соединение и повтори попытку.');
  }
 }
 function webResultRow(item){
