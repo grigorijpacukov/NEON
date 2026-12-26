@@ -5,7 +5,6 @@ self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;
   const url=new URL(event.request.url);
-  if(url.pathname.startsWith('/api/'))return;
   const isFreshAsset=event.request.mode==='navigate'||/\/(?:app|index)\.js$/.test(url.pathname)||url.pathname.endsWith('/index.html');
   if(isFreshAsset){
     event.respondWith(fetch(event.request).then(response=>{
