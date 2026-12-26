@@ -57,3 +57,17 @@
 .music-autonext-label{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid #3c3653;border-radius:999px;background:linear-gradient(135deg,#211c32,#171c2b);color:#e0d7f0;font-size:12px;font-weight:650;letter-spacing:.1px;white-space:nowrap;}
 .music-autonext-label i{width:7px;height:7px;flex:none;border-radius:50%;background:#65e5c4;box-shadow:0 0 9px #65e5c4a8;}
 @media(max-width:380px){.music-queue-controls{gap:9px}.music-queue-controls .music-skip-btn{flex-basis:39px!important;width:39px!important;height:39px!important;min-width:39px!important;min-height:39px!important}.music-autonext-label{padding:0 9px;font-size:11px}}
+
+
+/* NEON Music: genre discovery */
+.music-genres{display:grid;gap:10px}
+.music-genres .music-section-title{align-items:center}
+.music-genre-clear{border:1px solid #51466c;border-radius:10px;padding:7px 10px;background:#211c32;color:#d9c6ff;font-size:11px;white-space:nowrap}
+.music-genre-clear:disabled{opacity:.35}
+.music-genre-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.music-genre-card{display:flex;align-items:center;gap:10px;min-width:0;min-height:58px;padding:10px 12px;border:1px solid #34364d;border-radius:14px;background:linear-gradient(135deg,#171d2b,#211c32);color:#e8e4f2;text-align:left;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:border-color .16s ease,background .16s ease,transform .16s ease;-webkit-tap-highlight-color:transparent}
+.music-genre-card:active{transform:scale(.98)}
+.music-genre-card.active{border-color:#a477ee;background:linear-gradient(135deg,#382653,#26304c);box-shadow:0 0 0 2px #a855ff20,0 0 16px #a855ff20}
+.music-genre-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:#302744;font-size:17px}
+.music-genre-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:560px){.music-genre-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

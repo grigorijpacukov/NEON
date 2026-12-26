@@ -2,7 +2,8 @@
 'use strict';
 const root=document.getElementById('musicRoot');if(!root)return;
 const STORE='neon-music-library-v1';
-const state={library:[],playlists:[],activePlaylist:'all',results:[],current:null,queue:[],queueIndex:-1,advancePending:false,localUrls:[]};
+const state={library:[],playlists:[],activePlaylist:'all',results:[],current:null,queue:[],queueIndex:-1,advancePending:false,localUrls:[],selectedGenre:null};
+const GENRES=[{label:'Рэп / Хип-хоп',value:'Hip-Hop/Rap',icon:'🎤'},{label:'Поп',value:'Pop',icon:'🎵'},{label:'Рок',value:'Rock',icon:'🎸'},{label:'Электроника',value:'Electronic',icon:'🎧'},{label:'Металл',value:'Metal',icon:'🤘'},{label:'Альтернатива',value:'Alternative',icon:'⚡'},{label:'Джаз',value:'Jazz',icon:'🎷'},{label:'R&B / Soul',value:'R&B/Soul',icon:'💜'},{label:'Lo-Fi',value:'Lo-Fi',icon:'🌙'},{label:'Ambient',value:'Ambient',icon:'🌌'},{label:'House',value:'House',icon:'🏠'},{label:'Techno',value:'Techno',icon:'🔊'},{label:'Классика',value:'Classical',icon:'🎻'},{label:'Регги',value:'Reggae',icon:'🌴'},{label:'Фанк',value:'Funk',icon:'🪩'},{label:'Блюз',value:'Blues',icon:'🎹'},{label:'Country',value:'Country',icon:'🤠'},{label:'Latin',value:'Latin',icon:'💃'},{label:'Punk',value:'Punk',icon:'🧷'},{label:'Folk',value:'Folk',icon:'🪕'}];
 const $=id=>root.querySelector('#'+id);
 const audioUrl=t=>t.streamUrl||t.url||'';
 const activeStoreKey=()=>STORE+':'+(bridge()?.getUser?.()?.id||'guest');
@@ -18,6 +19,7 @@ function render(){
 root.innerHTML='<div class="music-demo neon-player">'+
 '<section class="music-hero"><div class="music-kicker">NEON ORIGINAL</div><h2>Твоя музыка. Твой ритм.</h2><p>Ищи музыку в открытом каталоге или добавляй ссылку на аудио из интернета. Коллекция синхронизируется с твоим аккаунтом NEON.</p><span class="music-demo-pill">NEON MUSIC PLAYER</span></section>'+
 '<form class="music-search" id="musicSearchForm"><span aria-hidden="true">⌕</span><input id="musicSearchInput" type="search" placeholder="Название, исполнитель или жанр…" autocomplete="off" aria-label="Поиск музыки"><button type="submit">Найти</button></form>'+
+'<section class="music-genres"><div class="music-section-title"><div><h3>Выбери жанр</h3><p>Подборка полноформатных треков по направлению</p></div><button type="button" class="music-genre-clear" id="musicGenreClear" disabled>Сбросить</button></div><div class="music-genre-grid" id="musicGenreGrid"></div></section>'+
 '<div class="music-source-note">NEON ищет по всему интернету: по названию песни, группе или исполнителю. Страница найденного источника открывается во встроенном окне. Некоторые сайты запрещают встраивание или требуют авторизацию, поэтому воспроизведение зависит от правил самого источника.</div>'+
 '<section class="music-library-section"><div class="music-section-title"><div><h3>Моя музыка</h3><p>Треки, которые ты сохранил</p></div><span class="music-library-count" id="musicCount">0 треков</span></div>'+
 '<div class="music-library-tools"><button type="button" class="active" data-library="all">Все треки</button><button type="button" data-library="favorites">Избранное ♥</button><button type="button" data-library="local">Мои файлы</button><button type="button" id="createPlaylist">＋ Плейлист</button></div>'+
@@ -28,6 +30,9 @@ root.innerHTML='<div class="music-demo neon-player">'+
 '<p class="music-status" id="musicStatus" role="status" aria-live="polite"></p>'+
 '<p class="music-legal-note">NEON сохраняет ссылки и данные треков в твоём аккаунте. Воспроизведение зависит от доступности источника и его правил. Не добавляй ссылки, которыми у тебя нет права пользоваться.</p></div>';
 $('musicSearchForm').addEventListener('submit',search);
+$('musicSearchInput').addEventListener('input',()=>{if(state.selectedGenre){state.selectedGenre=null;renderGenres();}});
+$('musicGenreClear').addEventListener('click',()=>{state.selectedGenre=null;renderGenres();$('musicResultsTitle').textContent='Открой для себя музыку';$('musicResultsCaption').textContent='Введи название трека или исполнителя';$('musicResults').replaceChildren(el('div','music-empty','Выбери жанр или начни поиск по названию.'));status('Фильтр по жанру сброшен.');});
+renderGenres();
 $('createPlaylist').addEventListener('click',createPlaylist);
 $('musicLocalFiles').addEventListener('change',addLocalFiles);$('musicAddUrl').addEventListener('click',addExternalUrl);$('musicYoutubeSearch').addEventListener('click',()=>{const q=$('musicSearchInput').value.trim();if(q)window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener');else status('Сначала введи название трека в поиск.');});
 $('musicPlayerFavorite').addEventListener('click',toggleCurrentFavorite);$('musicPrevTrack').addEventListener('click',playPrevious);$('musicNextTrack').addEventListener('click',playNext);const playerAudio=$('musicAudio');let lastDebugSecond=-1;const queueDebug=()=>('Очередь '+(state.queueIndex+1)+'/'+state.queue.length);const advanceAfterEnd=(source)=>{if(state.advancePending)return;state.advancePending=true;$('musicPlaybackStatus').textContent='Диагностика: окончание ('+source+'), '+queueDebug();if(state.queueIndex>=0&&state.queueIndex<state.queue.length-1){playNext();}else{$('musicPlaybackStatus').textContent='Диагностика: конец очереди ('+queueDebug()+')';}};playerAudio.addEventListener('ended',()=>advanceAfterEnd('ended'));playerAudio.addEventListener('timeupdate',()=>{const duration=playerAudio.duration;if(Number.isFinite(duration)&&duration>0){const second=Math.floor(playerAudio.currentTime);if(second!==lastDebugSecond&&second%5===0){lastDebugSecond=second;$('musicPlaybackStatus').textContent='Диагностика: '+formatDuration(playerAudio.currentTime)+' / '+formatDuration(duration)+' · '+queueDebug();}if(playerAudio.currentTime>1&&duration-playerAudio.currentTime<=1.5)advanceAfterEnd('timeupdate');}});playerAudio.addEventListener('playing',()=>$('musicPlaybackStatus').textContent='Диагностика: играет · '+queueDebug());playerAudio.addEventListener('waiting',()=>$('musicPlaybackStatus').textContent='Диагностика: ожидание аудио · '+queueDebug());playerAudio.addEventListener('stalled',()=>$('musicPlaybackStatus').textContent='Диагностика: поток остановился · '+queueDebug());playerAudio.addEventListener('error',()=>$('musicPlaybackStatus').textContent='Диагностика: ошибка источника (код '+(playerAudio.error?.code||'неизвестен')+')');
@@ -77,41 +82,50 @@ function trackMenu(t){const action=prompt('Действие:\n1. Добавит�
 function addToLibrary(t){if(state.library.some(x=>x.id===t.id)){status('Этот трек уже есть в твоей музыке.');return;}const copy={...t,favorite:false};state.library.unshift(copy);save();if(state.current&&state.current.id===t.id)$('musicPlayerFavorite').disabled=false;renderLibrary();status('Добавлено в «Мою музыку».');}
 async function search(e){
  e.preventDefault();
- const input=$('musicSearchInput'),term=input.value.trim();
- if(term.length<2){status('Введи хотя бы два символа для поиска.');return;}
+ const input=$('musicSearchInput');
+ const selected=GENRES.find(g=>g.value===state.selectedGenre)||null;
+ const term=selected?selected.value:input.value.trim();
+ if(!selected&&term.length<2){status('Введи хотя бы два символа для поиска.');return;}
  const box=$('musicResults');
- box.replaceChildren(el('div','music-empty','Ищем именно аудиозаписи, а не случайные веб-страницы…'));
- $('musicResultsTitle').textContent='Найденные аудиотреки';
- $('musicResultsCaption').textContent='По запросу: '+term;
- status('Ищем доступные полные аудиотреки…');
+ box.replaceChildren(el('div','music-empty',selected?'Подбираем треки выбранного жанра…':'Ищем именно аудиозаписи, а не случайные веб-страницы…'));
+ $('musicResultsTitle').textContent=selected?'Музыка по жанру':'Найденные аудиотреки';
+ $('musicResultsCaption').textContent=selected?'Жанр: '+selected.label:'По запросу: '+term;
+ status(selected?'Ищем полные аудиотреки в жанре «'+selected.label+'»…':'Ищем доступные полные аудиотреки…');
  try{
-  const settled=await Promise.allSettled([
-   searchAudius(term),
-   searchInternetArchive(term),
-   searchWikimedia(term)
-  ]);
+  const settled=await Promise.allSettled(selected?[searchAudius(term)]:[searchAudius(term),searchInternetArchive(term),searchWikimedia(term)]);
   const candidates=[];
   settled.forEach(result=>{if(result.status==='fulfilled'&&Array.isArray(result.value))candidates.push(...result.value);});
   const unique=[...new Map(candidates.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()];
   const verified=await verifyFullTracks(unique.slice(0,30));
   verified.sort((a,b)=>{
    const q=term.toLowerCase();
-   const score=t=>((t.title||'').toLowerCase().includes(q)?4:0)+((t.artist||'').toLowerCase().includes(q)?3:0)+((t.genre||'').toLowerCase().includes(q)?2:0);
+   const score=t=>(selected?((t.genre||'').toLowerCase()===q?8:0):0)+((t.title||'').toLowerCase().includes(q)?4:0)+((t.artist||'').toLowerCase().includes(q)?3:0)+((t.genre||'').toLowerCase().includes(q)?2:0);
    return score(b)-score(a);
   });
   state.results=verified;
   box.replaceChildren();
   if(!verified.length){
-   box.append(el('div','music-empty','В музыкальных каталогах не нашлось проверенного полного аудиофайла. Мы не будем выдавать Википедию и обычные сайты за музыку. Попробуй добавить исполнителя к названию или изменить запрос.'));
-   status('Нет доступных полных аудиотреков по этому запросу.');
+   box.append(el('div','music-empty',selected?'В каталоге пока нет проверенных полных треков в этом жанре. Попробуй соседнее направление или поиск по названию.':'В музыкальных каталогах не нашлось проверенного полного аудиофайла. Мы не будем выдавать Википедию и обычные сайты за музыку. Попробуй добавить исполнителя к названию или изменить запрос.'));
+   status(selected?'Для выбранного жанра пока нет доступных полных треков.':'Нет доступных полных аудиотреков по этому запросу.');
    return;
   }
   verified.forEach(track=>box.append(trackRow(track,false)));
-  status('Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
+  status(selected?'Найдено '+verified.length+' проверенных треков жанра «'+selected.label+'». ▶ запускает звук в плеере NEON.':'Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
  }catch(err){
   box.replaceChildren(el('div','music-empty',err.message||'Не удалось найти аудиотреки.'));
   status('Поиск музыки не выполнен. Проверь соединение и повтори попытку.');
  }
+}
+function renderGenres(){
+ const box=$('musicGenreGrid');if(!box)return;box.replaceChildren();
+ GENRES.forEach(genre=>{
+  const button=el('button','music-genre-card'+(state.selectedGenre===genre.value?' active':''));
+  button.type='button';button.setAttribute('aria-pressed',String(state.selectedGenre===genre.value));
+  button.append(el('span','music-genre-icon',genre.icon),el('span','music-genre-label',genre.label));
+  button.addEventListener('click',()=>{state.selectedGenre=genre.value;$('musicSearchInput').value='';renderGenres();search({preventDefault(){}});});
+  box.append(button);
+ });
+ const clear=$('musicGenreClear');if(clear)clear.disabled=!state.selectedGenre;
 }
 function webResultRow(item){
  const row=el('article','music-track music-web-result');
