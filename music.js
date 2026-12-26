@@ -147,7 +147,7 @@ async function search(e){
   const settled=await Promise.allSettled(russianPopular?russianQueries.map(q=>searchAudius(q)):recordPopular?recordQueries.map(q=>searchAudius(q)):selected?[searchAudius(term)]:[searchAudius(term),searchInternetArchive(term),searchWikimedia(term)]);
   const candidates=[];
   settled.forEach(result=>{if(result.status==='fulfilled'&&Array.isArray(result.value))candidates.push(...result.value);});
-  const unique=[...new Map(candidates.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()]);
+  const unique=[...new Map(candidates.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()];
   const verified=await verifyFullTracks(unique.slice(0,(russianPopular||recordPopular)?80:30));
   verified.sort((a,b)=>{
    if(russianPopular||recordPopular)return (b.popularity||0)-(a.popularity||0);
