@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="./ui-v2.css?v=20261223-ui2">
 <link rel="stylesheet" href="./mobile-native.css?v=20261225-music-scroll2">
 <link rel="stylesheet" href="./chat-personalization.css?v=20261225-1">
-<link rel="stylesheet" href="./music.css?v=20261226-transport-ui2">
+
 <title>NEON Messenger</title>
 </head>
 <body><main class="app">
@@ -73,11 +73,20 @@
       features.onerror = function () { console.warn('NEON chat personalization could not be loaded'); };
       document.body.appendChild(features);
       var musicLoaded = false;
+      var musicStylesLoaded = false;
       window.__loadNeonMusic = function () {
+        if (!musicStylesLoaded) {
+          musicStylesLoaded = true;
+          var style = document.createElement('link');
+          style.rel = 'stylesheet';
+          style.href = './music.css?v=20261227-lazy1';
+          style.onerror = function () { musicStylesLoaded = false; console.warn('NEON Music styles could not be loaded'); };
+          document.head.appendChild(style);
+        }
         if (musicLoaded) return;
         musicLoaded = true;
         var music = document.createElement('script');
-        music.src = './music.js?v=20261227-radio1';
+        music.src = './music.js?v=20261227-lazy1';
         music.onerror = function () { musicLoaded = false; console.warn('NEON Music could not be loaded'); };
         document.body.appendChild(music);
       };
@@ -94,44 +103,22 @@
     };
     document.body.appendChild(app);
   }
-  function loadSupabaseFast() {
+  function loadSupabase(url, fallback) {
+    var script = document.createElement('script');
     var settled = false;
-    var failures = 0;
-    var urls = [
-      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-      'https://unpkg.com/@supabase/supabase-js@2'
-    ];
-    var timeout = window.setTimeout(function () {
-      if (!settled) {
-        settled = true;
-        showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет и попробуй открыть NEON ещё раз.');
-      }
-    }, 9000);
-    function failed() {
-      failures += 1;
-      if (!settled && failures >= urls.length) {
-        settled = true;
-        window.clearTimeout(timeout);
-        showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет и попробуй открыть NEON ещё раз.');
-      }
+    var timeout = window.setTimeout(function () { finish(false); }, 10000);
+    function finish(ok) {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      if (ok && window.supabase && window.supabase.createClient) { loadApp(); return; }
+      if (fallback) { loadSupabase('https://unpkg.com/@supabase/supabase-js@2', false); return; }
+      showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет и попробуй открыть NEON ещё раз.');
     }
-    urls.forEach(function (url) {
-      var script = document.createElement('script');
-      script.async = true;
-      script.src = url;
-      script.onload = function () {
-        if (settled) return;
-        if (window.supabase && window.supabase.createClient) {
-          settled = true;
-          window.clearTimeout(timeout);
-          loadApp();
-        } else {
-          failed();
-        }
-      };
-      script.onerror = failed;
-      document.head.appendChild(script);
-    });
+    script.src = url;
+    script.onload = function () { finish(true); };
+    script.onerror = function () { finish(false); };
+    document.head.appendChild(script);
   }
   window.addEventListener('error', function (event) {
     if (!window.__neonReady && event && event.message) showBootError('Ошибка запуска: ' + event.message);
@@ -142,7 +129,7 @@
       showBootError('Ошибка подключения: ' + (reason && reason.message ? reason.message : 'не удалось выполнить запрос'));
     }
   });
-  loadSupabaseFast();
+  loadSupabase('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', true);
   watchdog = window.setTimeout(function () {
     var auth = document.getElementById('auth');
     var main = document.getElementById('mainApp');
