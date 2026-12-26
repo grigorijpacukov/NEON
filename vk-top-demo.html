@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#080711">
+<title>NEON · VK Top demo</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#080711;color:#f7f1ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#28143c 0,transparent 34%),#080711;min-height:100vh}
+main{max-width:900px;margin:auto;padding:20px 14px 40px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{font-weight:900;letter-spacing:2px;font-size:18px}.brand span{color:#c77aff}
+a{color:#d7a4ff;text-decoration:none}
+.back{border:1px solid #392749;border-radius:12px;padding:9px 12px;color:#e8d5f7;font-size:13px}
+.hero{padding:22px;border:1px solid #54326d;border-radius:22px;background:linear-gradient(130deg,#28143a,#11101a 72%);box-shadow:0 12px 35px #0005}
+.kicker{font-size:10px;font-weight:800;letter-spacing:2px;color:#d4a0ff}
+h1{font-size:28px;margin:9px 0 7px}.sub{color:#c5b6d0;font-size:13px;line-height:1.55;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.pill{font-size:11px;padding:7px 10px;border-radius:99px;background:#ffffff0d;border:1px solid #ffffff18;color:#dfc8ee}
+.section{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 2px 10px}.section h2{font-size:16px;margin:0}.section small{color:#9e8ca9}
+.frame-wrap{border:1px solid #35263f;border-radius:18px;overflow:hidden;background:#111018}
+iframe{display:block;width:100%;height:78vh;min-height:620px;border:0;background:#fff}
+.fallback{padding:16px;color:#c5b6d0;font-size:12px;line-height:1.5}
+.open{display:inline-flex;margin-top:8px;background:#8b36c4;color:white;padding:11px 14px;border-radius:12px;font-weight:750}
+.note{font-size:11px;color:#91849a;line-height:1.55;margin:14px 3px}
+@media(max-width:600px){main{padding:14px 10px 28px}.hero{padding:18px}h1{font-size:24px}iframe{height:74vh;min-height:580px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">◉ <span>NEON</span> MUSIC</div><a class="back" href="./">← К NEON</a></header>
+<section class="hero">
+<div class="kicker">ЭКСПЕРИМЕНТАЛЬНЫЙ РАЗДЕЛ</div>
+<h1>Топ VK Музыки</h1>
+<p class="sub">Российский чарт «Россия: Топ-100» в отдельной тестовой витрине NEON. Смотрим, насколько удобно использовать публичные данные чарта.</p>
+<div class="meta"><span class="pill">🇷🇺 Россия</span><span class="pill">Топ-100</span><span class="pill">Обновление ежедневно</span><span class="pill">Без входа в VK</span></div>
+</section>
+<div class="section"><h2>Публичный чарт</h2><small>Источник: UpSound Research</small></div>
+<div class="frame-wrap">
+<iframe src="https://blog.upsound.ai/charts/vk/" title="Публичный чарт VK Музыки" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<div class="fallback">Если внешний чарт не отображается внутри страницы, открой его отдельно:<br><a class="open" href="https://blog.upsound.ai/charts/vk/" target="_blank" rel="noopener noreferrer">Открыть чарт UpSound ↗</a></div>
+</div>
+<p class="note">Это демонстрация отображения публичной страницы, а не официальный интерфейс VK и не аудиокаталог. UpSound указывает, что собирает позиции плейлиста «Россия: Топ-100» ежедневно. Сам чарт не предоставляет аудиопотоки. Для использования данных в NEON нужно отдельно соблюдать условия источника и указывать авторство.</p>
+</main>
+</body>
+</html>
