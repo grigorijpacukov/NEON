@@ -148,7 +148,17 @@ async function search(e){
   const candidates=[];
   settled.forEach(result=>{if(result.status==='fulfilled'&&Array.isArray(result.value))candidates.push(...result.value);});
   const unique=[...new Map(candidates.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()];
-  const verified=await verifyFullTracks(unique.slice(0,(russianPopular||recordPopular)?80:30));
+  let verified=await verifyFullTracks(unique.slice(0,(russianPopular||recordPopular)?80:30));
+  // Жанровый каталог публичный и не зависит от аккаунта. Если Audius пуст или его потоки
+  // недоступны на конкретном устройстве/сети, пробуем независимые открытые каталоги.
+  if(!verified.length&&selected){
+   const fallbackQueries=russianPopular?['Russian music','Russian pop','Russian rap','Russian rock']:recordPopular?['electronic dance music','trance house techno','EDM']:selected.value==='Hip-Hop/Rap'?['hip hop','rap']:selected.value==='R&B/Soul'?['R&B soul']:selected.value==='Lo-Fi'?['lofi','lo-fi']:selected.value==='Classical'?['classical music']:selected.value==='Electronic'?['electronic music','EDM']:selected.value==='Ambient'?['ambient music']:selected.value==='House'?['house music']:selected.value==='Techno'?['techno music']:[selected.label,selected.value].filter(Boolean);
+   const fallbackSettled=await Promise.allSettled([...fallbackQueries.slice(0,4).map(q=>searchAudius(q)),searchInternetArchive(fallbackQueries[0]),searchWikimedia(fallbackQueries[0])]);
+   const fallbackTracks=[];
+   fallbackSettled.forEach(result=>{if(result.status==='fulfilled'&&Array.isArray(result.value))fallbackTracks.push(...result.value);});
+   const fallbackUnique=[...new Map(fallbackTracks.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()];
+   verified=await verifyFullTracks(fallbackUnique.slice(0,40));
+  }
   verified.sort((a,b)=>{
    if(russianPopular||recordPopular)return (b.popularity||0)-(a.popularity||0);
    const q=term.toLowerCase();
