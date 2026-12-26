@@ -102,7 +102,7 @@ window.onNativeFcmToken=async function(token){
 function handleIncomingMessage(row){if(!row||row.recipient_id!==user?.id)return;if(peer?.id===row.sender_id&&currentScreen==='conversation')return;window.playNeonSound?.('incoming');notifyUser('Новое сообщение NEON','Вам пришло новое сообщение.');}
 function showAuth(which='register'){window.__neonReady=true;$('#auth').classList.remove('hidden');$('#mainApp').classList.add('hidden');$('#registerForm').classList.toggle('hidden',which!=='register');$('#loginForm').classList.toggle('hidden',which!=='login');$('#resetPasswordForm').classList.add('hidden');$('#resendConfirmation').classList.toggle('hidden',which!=='login');$('#showRegister').classList.toggle('active',which==='register');$('#showLogin').classList.toggle('active',which==='login'); }
 function screen(name){currentScreen=name;['home','contacts','contactDetail','conversation','profile','music'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==name));$('.tabs').classList.toggle('hidden',['conversation','contactDetail'].includes(name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
-async function getProfile(u){let {data,error}=await db.from('profiles').select('id,display_name,neon_id,avatar_url').eq('id',u.id).maybeSingle();if(error)throw error;if(!data){for(let i=0;i<5&&!data;i++){await new Promise(r=>setTimeout(r,500));({data,error}=await db.from('profiles').select('id,display_name,neon_id,avatar_url').eq('id',u.id).maybeSingle());if(error)throw error;}}if(!data)throw new Error(t('profileLoad'));const {data:privateData,error:privateError}=await db.from('profile_private').select('status_text,last_seen_at,last_seen_visibility,avatar_visibility').eq('user_id',u.id).maybeSingle();if(privateError)throw privateError;return {...data,status_text:privateData?.status_text||'',last_seen_at:privateData?.last_seen_at||null,last_seen_visibility:privateData?.last_seen_visibility||'everyone',avatar_visibility:privateData?.avatar_visibility||'everyone'};}
+async function getProfile(u){const publicQuery=()=>db.from('profiles').select('id,display_name,neon_id,avatar_url').eq('id',u.id).maybeSingle();const privateQuery=db.from('profile_private').select('status_text,last_seen_at,last_seen_visibility,avatar_visibility').eq('user_id',u.id).maybeSingle();let [{data,error},{data:privateData,error:privateError}]=await Promise.all([publicQuery(),privateQuery]);if(error)throw error;if(privateError)throw privateError;if(!data){for(let i=0;i<5&&!data;i++){await new Promise(r=>setTimeout(r,500));({data,error}=await publicQuery());if(error)throw error;}}if(!data)throw new Error(t('profileLoad'));return {...data,status_text:privateData?.status_text||'',last_seen_at:privateData?.last_seen_at||null,last_seen_visibility:privateData?.last_seen_visibility||'everyone',avatar_visibility:privateData?.avatar_visibility||'everyone'};}
 
 
 
@@ -241,7 +241,52 @@ async function openPendingNeonProfile(){
   alert('Не удалось открыть профиль из QR-кода. Проверь подключение и попробуй ещё раз.');
  }
 }
-async function enter(u){user=u;try{await loadBlockedUsers();}catch(error){console.warn('Could not load block list',error);}checkNeonUpdate();$('#adminLink').classList.toggle('hidden',u.id!==ADMIN_USER_ID);try{profile=await withTimeout(getProfile(u),12000,'Сервер профиля отвечает слишком долго. Проверь интернет и попробуй войти ещё раз.');}catch(e){console.error('NEON profile bootstrap failed',e);showAuth('login');msg('Не удалось загрузить профиль. Проверь интернет и нажми «Войти» ещё раз. Ошибка: '+e.message);return;}try{const {data:pushConfig,error:pushConfigError}=await db.functions.invoke('push-register',{body:{action:'config'}});vapidPublicKey=!pushConfigError?pushConfig?.publicKey||null:null;}catch(e){vapidPublicKey=null;console.debug('Push config unavailable',e);}$('#profileName').textContent=profile.display_name||'NEON';$('#profileNeonId').textContent=profile.neon_id||'';$('#profileEmail').textContent=u.email||'';$('#privacyLastSeen').value=profile.last_seen_visibility||'everyone';$('#privacyAvatar').value=profile.avatar_visibility||'everyone';$('#phoneNumber').value='';$('#phoneDiscoverable').checked=true;$('#profileStatus').textContent=profile.status_text||'';$('#editName').value=profile.display_name||'';$('#editStatus').value=profile.status_text||'';paintAvatar($('#profileAvatar'),profile);$('#auth').classList.add('hidden');$('#mainApp').classList.remove('hidden');window.__neonReady=true;applyLanguage();screen('home');window.dispatchEvent(new Event('neon:music-auth-ready'));await loadChats();await loadStories();await loadSavedContacts();await openPendingNeonProfile();startRealtime();startPresence();$('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');withTimeout(db.rpc('neon_get_my_phone'),10000,'timeout').then(({data,error})=>{if(error)throw error;$('#phoneNumber').value=data?.[0]?.phone_e164||'';$('#phoneDiscoverable').checked=data?.[0]?.discoverable??true;}).catch(e=>console.warn('Optional phone profile data unavailable:',e));}
+async function enter(u){
+ user=u;
+ loadBlockedUsers().catch(error=>console.warn('Could not load block list',error));
+ checkNeonUpdate();
+ $('#adminLink').classList.toggle('hidden',u.id!==ADMIN_USER_ID);
+ try{
+  profile=await withTimeout(getProfile(u),12000,'Сервер профиля отвечает слишком долго. Проверь интернет и попробуй войти ещё раз.');
+ }catch(e){
+  console.error('NEON profile bootstrap failed',e);
+  showAuth('login');
+  msg('Не удалось загрузить профиль. Проверь интернет и нажми «Войти» ещё раз. Ошибка: '+e.message);
+  return;
+ }
+ $('#profileName').textContent=profile.display_name||'NEON';
+ $('#profileNeonId').textContent=profile.neon_id||'';
+ $('#profileEmail').textContent=u.email||'';
+ $('#privacyLastSeen').value=profile.last_seen_visibility||'everyone';
+ $('#privacyAvatar').value=profile.avatar_visibility||'everyone';
+ $('#phoneNumber').value='';
+ $('#phoneDiscoverable').checked=true;
+ $('#profileStatus').textContent=profile.status_text||'';
+ $('#editName').value=profile.display_name||'';
+ $('#editStatus').value=profile.status_text||'';
+ paintAvatar($('#profileAvatar'),profile);
+ $('#auth').classList.add('hidden');
+ $('#mainApp').classList.remove('hidden');
+ window.__neonReady=true;
+ applyLanguage();
+ screen('home');
+ $('#chatList').innerHTML='<p class="empty">Загружаем чаты…</p>';
+ startRealtime();
+ startPresence();
+ $('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');
+ window.dispatchEvent(new Event('neon:music-auth-ready'));
+ db.functions.invoke('push-register',{body:{action:'config'}}).then(({data,error})=>{
+  vapidPublicKey=!error?data?.publicKey||null:null;
+ }).catch(e=>{vapidPublicKey=null;console.debug('Push config unavailable',e);});
+ Promise.allSettled([loadChats(),loadStories(),loadSavedContacts(),openPendingNeonProfile()]).then(results=>{
+  results.forEach((result,index)=>{if(result.status==='rejected')console.warn('NEON background startup task '+index+' failed:',result.reason);});
+ });
+ withTimeout(db.rpc('neon_get_my_phone'),10000,'timeout').then(({data,error})=>{
+  if(error)throw error;
+  $('#phoneNumber').value=data?.[0]?.phone_e164||'';
+  $('#phoneDiscoverable').checked=data?.[0]?.discoverable??true;
+ }).catch(e=>console.warn('Optional phone profile data unavailable:',e));
+}
 function startPolling(){if(poller)return;poller=setInterval(()=>{if(peer)loadMessages();else if(user){loadChats();loadStories();}},5000);}
 async function stopRealtime(){realtimeReady=false;if(realtimeChannel){const channel=realtimeChannel;realtimeChannel=null;try{await db.removeChannel(channel);}catch(e){console.warn('Realtime cleanup:',e);}}}
 function startRealtime(){if(!user)return;stopRealtime().finally(()=>{if(!user)return;realtimeChannel=db.channel('neon-messages-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'sender_id=eq.'+user.id},payload=>onMessageChange(payload)).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'recipient_id=eq.'+user.id},payload=>onMessageChange(payload)).on('postgres_changes',{event:'*',schema:'public',table:'message_receipts'},payload=>{const row=payload?.new;if(peer&&row?.recipient_id===peer.id)loadMessages();}).on('postgres_changes',{event:'*',schema:'public',table:'message_reactions'},()=>{if(peer)loadMessages();}).on('postgres_changes',{event:'*',schema:'public',table:'message_pins'},()=>{if(peer)loadMessages();}).on('postgres_changes',{event:'*',schema:'public',table:'stories'},()=>loadStories()).subscribe(status=>{if(status==='SUBSCRIBED'){realtimeReady=true;if(poller){clearInterval(poller);poller=null;}}else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){realtimeReady=false;startPolling();}});setTimeout(()=>{if(!realtimeReady)startPolling();},7000);});}
