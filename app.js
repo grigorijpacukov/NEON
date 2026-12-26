@@ -273,7 +273,6 @@ async function enter(u){
  startRealtime();
  startPresence();
  $('#notifyBtn').classList.toggle('enabled',notificationEnabled&&('Notification'in window)&&Notification.permission==='granted');
- window.dispatchEvent(new Event('neon:music-auth-ready'));
  db.functions.invoke('push-register',{body:{action:'config'}}).then(({data,error})=>{
   vapidPublicKey=!error?data?.publicKey||null:null;
  }).catch(e=>{vapidPublicKey=null;console.debug('Push config unavailable',e);});
