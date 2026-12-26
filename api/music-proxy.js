@@ -2,7 +2,7 @@
 const { Readable } = require('node:stream');
 
 const ALLOWED_HOST = host =>
-  host === 'api.audius.co' ||
+  host === 'api.audius.co' || host.endsWith('.audius.co') ||
   host === 'archive.org' || host.endsWith('.archive.org') ||
   host === 'commons.wikimedia.org' ||
   host === 'upload.wikimedia.org' ||
