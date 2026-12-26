@@ -121,6 +121,7 @@ async function search(e){
 }
 async function buildPersonalMix(){
  const source=state.library.filter(t=>!t.local);
+ state.recommendations=[];
  const liked=source.filter(t=>t.favorite);
  const basis=liked.length?liked:source;
  const box=$('musicRecommendations');
@@ -140,6 +141,7 @@ async function buildPersonalMix(){
   const candidates=found.filter(t=>!known.has(t.id)).slice(0,24);
   const verified=await verifyFullTracks(candidates);
   state.recommendations=verified.slice(0,12);
+  state.results=state.recommendations;
   box.replaceChildren();
   if(!state.recommendations.length){box.append(el('div','music-empty','Пока не нашлось подходящих полных треков. Добавь ещё несколько песен в медиатеку и попробуй снова.'));status('Не удалось собрать рекомендации по этому вкусу.');return;}
   state.recommendations.forEach(t=>box.append(trackRow(t,false)));
