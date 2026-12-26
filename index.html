@@ -43,7 +43,8 @@
 <button id="deleteAccountBtn" class="secondary" type="button" style="border-color:#b94b5a;color:#ff8b98;margin-top:10px">Удалить аккаунт</button></div></section>
 <div id="qrViewer" class="qr-viewer hidden" role="dialog" aria-modal="true" aria-labelledby="qrTitle"><div class="qr-card"><button id="qrCloseBtn" class="qr-close" type="button">← Назад в приложение</button><h2 id="qrTitle">Мой QR-код NEON</h2><p class="qr-subtitle">Покажи этот код, чтобы тебя могли найти</p><div id="profileQrCode" class="qr-code"></div><p id="profileQrValue" class="qr-value"></p></div></div>
 <div id="storyViewer" class="story-viewer hidden" role="dialog" aria-modal="true" aria-label="Просмотр истории"><div class="story-viewer-top"><button id="storyClose" type="button" aria-label="Закрыть">×</button><b id="storyAuthor">NEON</b><small id="storyTime"></small><button id="storyDelete" type="button" class="hidden">Удалить</button></div><div class="story-viewer-body"><button id="storyPrev" class="story-nav" type="button" aria-label="Предыдущая">‹</button><div id="storyMedia" class="story-media-wrap"></div><button id="storyNext" class="story-nav" type="button" aria-label="Следующая">›</button></div><p id="storyCaption" class="story-caption"></p></div>
-<nav class="tabs"><button class="tab active" data-tab="home">▤<small data-i18n="chats">Чаты</small></button><button class="tab" data-tab="contacts">◎<small data-i18n="contacts">Контакты</small></button><button class="tab" data-tab="profile">◉<small data-i18n="profile">Профиль</small></button></nav>
+<section id="music" class="screen hidden"><div class="heading"><div><p class="eyebrow">МУЗЫКА БЕЗ ГРАНИЦ</p><h1>Музыка</h1></div></div><div id="musicRoot"><div class="music-loading">Музыка загрузится при открытии раздела.</div></div></section>
+<nav class="tabs"><button class="tab active" data-tab="home">▤<small data-i18n="chats">Чаты</small></button><button class="tab" data-tab="contacts">◎<small data-i18n="contacts">Контакты</small></button><button class="tab" data-tab="music">♫<small>Музыка</small></button><button class="tab" data-tab="profile">◉<small data-i18n="profile">Профиль</small></button></nav>
 </div>
 </main>
 <script>
@@ -64,7 +65,7 @@
   }
   function loadApp() {
     var app = document.createElement('script');
-    app.src = './app.js?v=20261226-startup-opt1';
+    app.src = './app.js?v=20261227-music-tab1';
     app.onerror = function () { showBootError('Не загрузился файл приложения app.js. Проверь подключение и попробуй обновить страницу.'); };
     app.onload = function () {
       var features = document.createElement('script');
