@@ -3,7 +3,7 @@
 const root=document.getElementById('musicRoot');if(!root)return;
 const STORE='neon-music-library-v1';
 const state={library:[],playlists:[],activePlaylist:'all',results:[],recommendations:[],current:null,queue:[],queueIndex:-1,advancePending:false,localUrls:[],selectedGenre:null};
-const GENRES=[{label:'Рэп / Хип-хоп',value:'Hip-Hop/Rap',icon:'🎤'},{label:'Поп',value:'Pop',icon:'🎵'},{label:'Рок',value:'Rock',icon:'🎸'},{label:'Электроника',value:'Electronic',icon:'🎧'},{label:'Металл',value:'Metal',icon:'🤘'},{label:'Альтернатива',value:'Alternative',icon:'⚡'},{label:'Джаз',value:'Jazz',icon:'🎷'},{label:'R&B / Soul',value:'R&B/Soul',icon:'💜'},{label:'Lo-Fi',value:'Lo-Fi',icon:'🌙'},{label:'Ambient',value:'Ambient',icon:'🌌'},{label:'House',value:'House',icon:'🏠'},{label:'Techno',value:'Techno',icon:'🔊'},{label:'Классика',value:'Classical',icon:'🎻'},{label:'Регги',value:'Reggae',icon:'🌴'},{label:'Фанк',value:'Funk',icon:'🪩'},{label:'Блюз',value:'Blues',icon:'🎹'},{label:'Country',value:'Country',icon:'🤠'},{label:'Latin',value:'Latin',icon:'💃'},{label:'Punk',value:'Punk',icon:'🧷'},{label:'Folk',value:'Folk',icon:'🪕'}];
+const GENRES=[{label:'Популярное в России',value:'__ru_popular__',icon:'🇷🇺'},{label:'Рэп / Хип-хоп',value:'Hip-Hop/Rap',icon:'🎤'},{label:'Поп',value:'Pop',icon:'🎵'},{label:'Рок',value:'Rock',icon:'🎸'},{label:'Электроника',value:'Electronic',icon:'🎧'},{label:'Металл',value:'Metal',icon:'🤘'},{label:'Альтернатива',value:'Alternative',icon:'⚡'},{label:'Джаз',value:'Jazz',icon:'🎷'},{label:'R&B / Soul',value:'R&B/Soul',icon:'💜'},{label:'Lo-Fi',value:'Lo-Fi',icon:'🌙'},{label:'Ambient',value:'Ambient',icon:'🌌'},{label:'House',value:'House',icon:'🏠'},{label:'Techno',value:'Techno',icon:'🔊'},{label:'Классика',value:'Classical',icon:'🎻'},{label:'Регги',value:'Reggae',icon:'🌴'},{label:'Фанк',value:'Funk',icon:'🪩'},{label:'Блюз',value:'Blues',icon:'🎹'},{label:'Country',value:'Country',icon:'🤠'},{label:'Latin',value:'Latin',icon:'💃'},{label:'Punk',value:'Punk',icon:'🧷'},{label:'Folk',value:'Folk',icon:'🪕'}];
 const $=id=>root.querySelector('#'+id);
 const audioUrl=t=>t.streamUrl||t.url||'';
 const activeStoreKey=()=>STORE+':'+(bridge()?.getUser?.()?.id||'guest');
@@ -138,14 +138,17 @@ async function search(e){
  box.replaceChildren(el('div','music-empty',selected?'Подбираем треки выбранного жанра…':'Ищем именно аудиозаписи, а не случайные веб-страницы…'));
  $('musicResultsTitle').textContent=selected?'Музыка по жанру':'Найденные аудиотреки';
  $('musicResultsCaption').textContent=selected?'Жанр: '+selected.label:'По запросу: '+term;
- status(selected?'Ищем полные аудиотреки в жанре «'+selected.label+'»…':'Ищем доступные полные аудиотреки…');
+ status(selected?(selected.value==='__ru_popular__'?'Собираем популярные русскоязычные треки из каталога…':'Ищем полные аудиотреки в жанре «'+selected.label+'»…'):'Ищем доступные полные аудиотреки…');
  try{
-  const settled=await Promise.allSettled(selected?[searchAudius(term)]:[searchAudius(term),searchInternetArchive(term),searchWikimedia(term)]);
+  const russianPopular=selected?.value==='__ru_popular__';
+  const russianQueries=['Russian pop','Russian rap','Russian rock','Russian music'];
+  const settled=await Promise.allSettled(russianPopular?russianQueries.map(q=>searchAudius(q)):selected?[searchAudius(term)]:[searchAudius(term),searchInternetArchive(term),searchWikimedia(term)]);
   const candidates=[];
   settled.forEach(result=>{if(result.status==='fulfilled'&&Array.isArray(result.value))candidates.push(...result.value);});
-  const unique=[...new Map(candidates.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()];
-  const verified=await verifyFullTracks(unique.slice(0,30));
+  const unique=[...new Map(candidates.filter(t=>t&&t.streamUrl&&t.duration>=MIN_FULL_TRACK_SECONDS).map(t=>[t.id,t])).values()]);
+  const verified=await verifyFullTracks(unique.slice(0,russianPopular?60:30));
   verified.sort((a,b)=>{
+   if(russianPopular)return (b.popularity||0)-(a.popularity||0);
    const q=term.toLowerCase();
    const score=t=>(selected?((t.genre||'').toLowerCase()===q?8:0):0)+((t.title||'').toLowerCase().includes(q)?4:0)+((t.artist||'').toLowerCase().includes(q)?3:0)+((t.genre||'').toLowerCase().includes(q)?2:0);
    return score(b)-score(a);
@@ -153,12 +156,12 @@ async function search(e){
   state.results=verified;
   box.replaceChildren();
   if(!verified.length){
-   box.append(el('div','music-empty',selected?'В каталоге пока нет проверенных полных треков в этом жанре. Попробуй соседнее направление или поиск по названию.':'В музыкальных каталогах не нашлось проверенного полного аудиофайла. Мы не будем выдавать Википедию и обычные сайты за музыку. Попробуй добавить исполнителя к названию или изменить запрос.'));
-   status(selected?'Для выбранного жанра пока нет доступных полных треков.':'Нет доступных полных аудиотреков по этому запросу.');
+   box.append(el('div','music-empty',selected?(selected.value==='__ru_popular__'?'В каталоге пока не нашлось доступных полных русскоязычных треков. Попробуй позже.':'В каталоге пока нет проверенных полных треков в этом жанре. Попробуй соседнее направление или поиск по названию.'):'В музыкальных каталогах не нашлось проверенного полного аудиофайла. Мы не будем выдавать Википедию и обычные сайты за музыку. Попробуй добавить исполнителя к названию или изменить запрос.'));
+   status(selected?(selected.value==='__ru_popular__'?'Пока нет доступных полных треков в подборке.':'Для выбранного жанра пока нет доступных полных треков.'):'Нет доступных полных аудиотреков по этому запросу.');
    return;
   }
   verified.forEach(track=>box.append(trackRow(track,false)));
-  status(selected?'Найдено '+verified.length+' проверенных треков жанра «'+selected.label+'». ▶ запускает звук в плеере NEON.':'Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
+  status(selected?(selected.value==='__ru_popular__'?'Подборка: '+verified.length+' полных русскоязычных треков из каталога Audius. Сортировка по популярности внутри источника.':'Найдено '+verified.length+' проверенных треков жанра «'+selected.label+'». ▶ запускает звук в плеере NEON.'):'Найдено '+verified.length+' проверенных аудиотреков. Кнопка ▶ запускает звук в плеере NEON.');
  }catch(err){
   box.replaceChildren(el('div','music-empty',err.message||'Не удалось найти аудиотреки.'));
   status('Поиск музыки не выполнен. Проверь соединение и повтори попытку.');
@@ -253,8 +256,9 @@ async function searchAudius(term){
  return rows.filter(x=>x&&x.id&&x.is_streamable!==false&&x.isStreamable!==false&&x.isStreamable!=='false').map(x=>{
   const artist=x.user?.name||x.user?.handle||x.artist_name||'Неизвестный исполнитель';
   const duration=Number(x.duration||0);
+  const popularity=Number(x.play_count||x.favorite_count||0);
   const art=x.artwork?.['480x480']||x.artwork?.['150x150']||null;
-  return{id:'audius-'+x.id,title:x.title||'Без названия',artist,source:'audius',sourceUrl:x.permalink||('https://audius.co/'),streamUrl:base+'/tracks/'+encodeURIComponent(x.id)+'/stream?preview=false',artworkUrl:art,genre:x.genre||'',duration,licenseUrl:null,licenseLabel:'Полный трек · Audius',local:false};
+  return{id:'audius-'+x.id,title:x.title||'Без названия',artist,source:'audius',sourceUrl:x.permalink||('https://audius.co/'),streamUrl:base+'/tracks/'+encodeURIComponent(x.id)+'/stream?preview=false',artworkUrl:art,genre:x.genre||'',duration,popularity,licenseUrl:null,licenseLabel:'Полный трек · Audius',local:false};
  }).filter(x=>x.duration>=MIN_FULL_TRACK_SECONDS);
 }
 function searchTerms(value){return value.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu,' ').trim().split(/\s+/).filter(Boolean).slice(0,6);}
