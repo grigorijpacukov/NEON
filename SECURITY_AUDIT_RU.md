@@ -77,6 +77,18 @@
 - Preview alias: `https://neon-git-security-neon-hardening-neon-a685.vercel.app`.
 - Содержимое Preview и HTTP-заголовки браузерным fetch подтвердить не удалось.
 
+
+## Подготовленные изменения Edge Functions (только ветка Git)
+
+Добавлены исходники для review:
+- `supabase/functions/push-register/index.ts` — регистрация Web Push принимает только HTTPS endpoint без userinfo/fragment и нестандартного порта, с hostname из allowlist: `fcm.googleapis.com`, `push.services.mozilla.com`, `push.apple.com`, `notify.windows.com` (включая их поддомены). Неизвестные провайдеры будут отклоняться до добавления в allowlist после проверки.
+- `supabase/functions/push-dispatch/index.ts` — повторная проверка endpoint непосредственно перед сетевым запросом. Старые записи с endpoint вне allowlist удаляются из таблицы подписок при обработке доставки; это поведение требует отдельного теста на тестовых подписках перед deployment.
+- `supabase/functions/kuzbass-news-bot/index.ts` — настройка webhook перенесена с GET query string на POST + заголовок `x-neon-setup-secret`; добавлен отдельный env secret `TELEGRAM_SETUP_SECRET`. Входящий Telegram webhook по-прежнему проверяет `x-telegram-bot-api-secret-token` и `TELEGRAM_WEBHOOK_SECRET`.
+
+**Важно:** файлы добавлены в Git-ветку, но активные Supabase Edge Functions не обновлялись. Для Telegram перед будущим deployment нужно создать отдельный случайный `TELEGRAM_SETUP_SECRET` в Supabase Secrets и выполнить настройку webhook POST-запросом с заголовком. Старый GET-вызов `?setup=...` в новой версии больше не работает. Не менять текущие Supabase secrets и не деплоить до проверки.
+
+Allowlist намеренно строгий. Перед выпуском надо проверить реальные endpoint URL на используемых iPhone/Android браузерах и расширить список только при наличии документированного официального push-provider hostname. Native Android push function `push-register-android` не менялась.
+
 ## Безопасные правила продолжения
 
 - Не сливать PR в `main`, не публиковать production deployment и не запускать SQL без отдельного подтверждения владельца.
