@@ -100,6 +100,21 @@ window.onNativeFcmToken=async function(token){
 };
 function handleIncomingMessage(row){if(!row||row.recipient_id!==user?.id)return;if(peer?.id===row.sender_id&&currentScreen==='conversation')return;window.playNeonSound?.('incoming');notifyUser('Новое сообщение NEON','Вам пришло новое сообщение.');}
 function showAuth(which='register'){window.__neonReady=true;$('#auth').classList.remove('hidden');$('#mainApp').classList.add('hidden');$('#registerForm').classList.toggle('hidden',which!=='register');$('#loginForm').classList.toggle('hidden',which!=='login');$('#resetPasswordForm').classList.add('hidden');$('#resendConfirmation').classList.toggle('hidden',which!=='login');$('#showRegister').classList.toggle('active',which==='register');$('#showLogin').classList.toggle('active',which==='login'); }
+
+function showNeonLaunchSplash(){
+  if(window.__neonSplashPlayed)return;
+  window.__neonSplashPlayed=true;
+  const splash=$('#neonLaunchSplash');
+  if(!splash)return;
+  splash.classList.remove('hidden','is-leaving');
+  const finish=()=>{
+    splash.classList.add('is-leaving');
+    window.setTimeout(()=>splash.classList.add('hidden'),650);
+  };
+  $('#neonLaunchSkip')?.addEventListener('click',finish,{once:true});
+  window.setTimeout(finish,3300);
+}
+
 function screen(name){currentScreen=name;['home','contacts','contactDetail','conversation','profile','music'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==name));$('.tabs').classList.toggle('hidden',['conversation','contactDetail'].includes(name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
 async function getProfile(u){const publicQuery=()=>db.from('profiles').select('id,display_name,neon_id,avatar_url').eq('id',u.id).maybeSingle();const privateQuery=db.from('profile_private').select('status_text,last_seen_at,last_seen_visibility,avatar_visibility').eq('user_id',u.id).maybeSingle();let [{data,error},{data:privateData,error:privateError}]=await Promise.all([publicQuery(),privateQuery]);if(error)throw error;if(privateError)throw privateError;if(!data){for(let i=0;i<5&&!data;i++){await new Promise(r=>setTimeout(r,500));({data,error}=await publicQuery());if(error)throw error;}}if(!data)throw new Error(t('profileLoad'));return {...data,status_text:privateData?.status_text||'',last_seen_at:privateData?.last_seen_at||null,last_seen_visibility:privateData?.last_seen_visibility||'everyone',avatar_visibility:privateData?.avatar_visibility||'everyone'};}
 
@@ -269,6 +284,7 @@ async function enter(u){
  window.__neonReady=true;
  applyLanguage();
  screen('home');
+ showNeonLaunchSplash();
  $('#chatList').innerHTML='<p class="empty">Загружаем чаты…</p>';
  startRealtime();
  startPresence();
