@@ -47,6 +47,12 @@
 - Не проводились атаки на production. Проверка `/.env`, `/.git/config`, IDOR, перебора пароля и RLS должна выполняться только на тестовом окружении.
 - Полный скан истории Git, собранного браузерного bundle, source maps, реальных Storage policies и Realtime authorization остаётся открытым.
 
+## Проверки CI и Preview
+
+- GitHub Actions `Validate NEON JavaScript`: **успешно** — `node --check app.js`, `groups.js`, `sw.js` и `git diff --check` прошли.
+- Vercel Preview для ветки `security/neon-hardening`: deployment state **READY**. Preview alias: `https://neon-git-security-neon-hardening-neon-a685.vercel.app`.
+- Содержимое Preview и HTTP-заголовки через браузерный fetch в этой проверке получить не удалось; поэтому endpoint probes и подтверждение заголовков остаются непроверенными.
+
 ## Следующие обязательные проверки на Preview
 
 1. Убедиться, что ответы Preview содержат заголовки из `vercel.json`.
