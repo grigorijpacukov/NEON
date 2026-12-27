@@ -19,7 +19,7 @@
 3. **HTTP-заголовки** — добавлен `vercel.json` с HSTS, запретом встраивания во фреймы, `nosniff`, ограничением Referrer и Permissions Policy. Фактическое присутствие заголовков на Preview ещё не подтверждено.
 4. **Подмена полей в обращениях поддержки** — в `support.sql` обычный пользователь мог при создании тикета передать поля `status` и `admin_reply`. Добавлены column-level INSERT grants только для `user_id`, `category`, `subject`, `message`, а также явный revoke унаследованных INSERT grants. SQL не применялся к Supabase.
 5. **Игнорирование локальных секретов** — добавлен `.gitignore` для `.env*`, ключей и локальных артефактов. Это не удаляет ранее закоммиченные секреты из истории Git.
-6. **Групповые сообщения: проект исправления** — после read-only проверки фактических grants обнаружено, что роль `authenticated` имеет table-level UPDATE на `public.chat_group_messages`, включая `group_id`. Политика UPDATE проверяла только автора, поэтому автор мог переместить своё сообщение в другую группу. Добавлен отдельный SQL-патч: отозвать широкое UPDATE, оставить только UPDATE(body), а UPDATE/DELETE ограничить текущим членством в группе. Патч не применён.
+6. **Групповые сообщения: проект исправления** — после read-only проверки фактических grants обнаружено, что роль `authenticated` имеет table-level UPDATE на `public.chat_group_messages`, включая `group_id`. Политика UPDATE проверяла только автора, поэтому автор мог переместить своё сообщение в другую группу. Добавлен отдельный SQL-патч: отозвать широкое UPDATE, оставить только UPDATE(body), а UPDATE/DELETE ограничить текущим членством в группе. Дополнительный поиск по `app.js` и `groups.js` не обнаружил клиентского пути редактирования групповых сообщений: `groups.js` читает/вставляет записи, но не вызывает UPDATE; `app.js` не обращается к `chat_group_messages`. Патч не применён.
 
 ## Результаты read-only проверки Supabase
 
@@ -39,8 +39,8 @@
 | `pg_net` | ℹ️ | Расширение находится в схеме `public`. Перенос может затронуть триггеры/вызовы; автоматически не менялось. |
 | Edge Function `admin-stats` | ✅* | `verify_jwt=true`, внутри вызывается `auth.getUser()`, затем сверяется фиксированный admin user ID до создания/использования service-role клиента. |
 | Edge Functions регистрации push | ✅* | `push-register` и `push-register-android` требуют JWT и повторно проверяют пользователя через `auth.getUser()`; записи привязываются к `user.id`. |
-| Edge Functions отправки push | ⚠️ | `verify_jwt=false`, но обе функции проверяют отдельный `x-neon-hook-secret` до чтения payload. Нужно дополнительно ограничить URL/host для Web Push endpoint: сейчас endpoint приходит от пользователя и сохраняется без строгой проверки допустимых push-provider доменов. Это потенциальная SSRF-поверхность, а не подтверждённый exploit. |
-| Telegram webhook | ⚠️ | Webhook проверяет `x-telegram-bot-api-secret-token`. Но установка webhook использует тот же секрет в GET query string `?setup=...`, что может раскрыть его в логах/истории URL. Рекомендуется заменить setup на POST + header и отдельный секрет. |
+| Edge Functions отправки push | ⚠️ → исправление в ветке | `verify_jwt=false`, но обе функции проверяют отдельный `x-neon-hook-secret`. В ветке добавлена проверка HTTPS, userinfo/fragment/порта и allowlist push-provider hostname при регистрации и непосредственно перед отправкой. Неизвестные/старые endpoint будут отклоняться, а невалидные старые подписки удаляться при обработке. Реальные endpoint iPhone/Android и поведение удаления ещё нужно проверить на тестовых подписках до deployment. |
+| Telegram webhook | ⚠️ → исправление в ветке | Ветка переводит установку webhook на POST с отдельным заголовком `x-neon-setup-secret` и отдельным `TELEGRAM_SETUP_SECRET`; входящий webhook продолжает проверять `x-telegram-bot-api-secret-token`. До deployment нужно задать новый env secret и проверить настройку webhook. |
 | XSS / сессии | ⚠️ | Полный аудит DOM sinks и динамических сценариев не завершён. SPA использует стандартное клиентское хранение сессии Supabase; XSS остаётся важным риском. |
 | Секреты в Git history | — | Полный скан истории Git и собранных bundle/source maps не выполнен. Значения секретов не извлекались. |
 
@@ -63,8 +63,8 @@
 - Не проводились атаки на production, не запускались DDL и миграции, не менялись данные, политики, buckets, Auth settings или Edge Functions.
 - Нужен отдельный Supabase test project для проверки RLS/IDOR двумя тестовыми аккаунтами.
 - Нужно решить, как NEON подтверждает владение номером телефона. Пока этого нет, phone discovery нельзя считать надёжным доказательством личности.
-- Нужно заменить GET setup для Telegram webhook на POST с секретом в заголовке.
-- Нужно добавить строгую проверку push endpoint: HTTPS и allowlist push-provider hostnames с блокировкой localhost/private IP.
+- Для Telegram перед deployment нужно задать отдельный `TELEGRAM_SETUP_SECRET` в Supabase Secrets и проверить POST-настройку webhook.
+- Нужно проверить реальные Web Push endpoint iPhone/Android на тестовых подписках; расширять allowlist только для подтверждённых официальных провайдеров.
 - Нужно включить Leaked Password Protection в Supabase Auth.
 - Нужна отдельная проверка реальных HTTP headers и endpoint probes на Vercel Preview.
 - Полный скан истории Git, bundle/source maps, Realtime authorization и динамические IDOR-тесты остаются открытыми.
@@ -72,8 +72,8 @@
 
 ## CI и Preview
 
-- GitHub Actions `Validate NEON`: **успешно** на коммите `a0f6a9c81b902be78316dddf63522bc24819bafd` (run #345): `node --check` для `app.js`, `groups.js`, `sw.js`, `deno check` для трёх Edge Functions и `git diff --check` прошли.
-- Vercel Preview для ветки `security/neon-hardening`: deployment state **READY** для коммита `a0f6a9c81b902be78316dddf63522bc24819bafd`.
+- GitHub Actions `Validate NEON`: **успешно** на коммите `a9eb0f25fcd8cd71b77072c30efac04a081ca41b` (run #347): JavaScript syntax, Deno type-check трёх Edge Functions и `git diff --check` прошли.
+- Vercel Preview для ветки `security/neon-hardening`: deployment state **READY** для коммита `a9eb0f25fcd8cd71b77072c30efac04a081ca41b`.
 - Проверка HTTP-заголовков в реальном ответе Preview пока не подтверждена; открытие URL через используемый web-инструмент недоступно.
 - Preview alias: `https://neon-git-security-neon-hardening-neon-a685.vercel.app`.
 - Содержимое Preview и HTTP-заголовки браузерным fetch подтвердить не удалось.
