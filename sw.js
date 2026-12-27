@@ -1,5 +1,5 @@
-const CACHE='neon-pwa-v44';
-const FILES=['./','./index.html','./style.css','./ui-v2.css','./app.js','./manifest.json','./icons/neon.svg'];
+const CACHE='neon-pwa-v45';
+const FILES=['./','./index.html','./style.css','./ui-v2.css','./app.js','./manifest.json','./icons/neon.svg','./mobile-native.css','./chat-personalization.css'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
