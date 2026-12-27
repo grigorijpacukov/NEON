@@ -72,7 +72,7 @@
 
 ## CI и Preview
 
-- GitHub Actions `Validate NEON JavaScript`: **успешно** для текущего коммита до последнего SQL review file; повторный запуск CI после последнего коммита ещё нужно подтвердить.
+- GitHub Actions `Validate NEON JavaScript`: **успешно** на коммите `1fee81d6c29f18ed4241d34b62a850e0b4b47e1e` (run #338): `node --check` и `git diff --check` прошли.
 - Vercel Preview для ветки `security/neon-hardening`: deployment state **READY**, commit `084f653d87f1ca92acf08f6f94e99217b41f7bfd`. После добавления SQL review file Preview/CI должны обновиться.
 - Preview alias: `https://neon-git-security-neon-hardening-neon-a685.vercel.app`.
 - Содержимое Preview и HTTP-заголовки браузерным fetch подтвердить не удалось.
