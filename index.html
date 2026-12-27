@@ -46,6 +46,23 @@
 <section id="music" class="screen hidden"><div class="heading"><div><p class="eyebrow">МУЗЫКА БЕЗ ГРАНИЦ</p><h1>Музыка</h1></div></div><div id="musicRoot"><div class="music-loading">Музыка загрузится при открытии раздела.</div></div></section>
 <nav class="tabs"><button class="tab active" data-tab="home">▤<small data-i18n="chats">Чаты</small></button><button class="tab" data-tab="contacts">◎<small data-i18n="contacts">Контакты</small></button><button class="tab" data-tab="music">♫<small>Музыка</small></button><button class="tab" data-tab="profile">◉<small data-i18n="profile">Профиль</small></button></nav>
 </div>
+
+<div id="neonLaunchSplash" class="neon-launch-splash hidden" role="dialog" aria-label="NEON запускается">
+  <button id="neonLaunchSkip" class="neon-launch-skip" type="button">ПРОПУСТИТЬ</button>
+  <div class="neon-launch-aurora" aria-hidden="true"></div>
+  <div class="neon-launch-stars" aria-hidden="true"></div>
+  <div class="neon-launch-content">
+    <div class="neon-launch-orbit" aria-hidden="true"></div>
+    <svg class="neon-launch-mark" viewBox="0 0 220 190" role="img" aria-label="NEON">
+      <defs><linearGradient id="neonLaunchGradient" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#d34cff"/><stop offset=".5" stop-color="#a44dff"/><stop offset="1" stop-color="#42baff"/></linearGradient></defs>
+      <path d="M37 153 L57 38 Q60 22 75 37 L151 132 Q162 146 166 128 L184 37" fill="none" stroke="url(#neonLaunchGradient)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M37 153 L57 38 Q60 22 75 37 L151 132 Q162 146 166 128 L184 37" fill="none" stroke="#f4dcff" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div class="neon-launch-word">NEON</div>
+    <div class="neon-launch-tag">ТВОЁ ОБЩЕНИЕ.<span>ТВОИ ПРАВИЛА.</span></div>
+  </div>
+  <div class="neon-launch-caption">YOUR WORLD · YOUR RULES</div>
+</div>
 </main>
 <script>
 (function () {
