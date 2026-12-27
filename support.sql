@@ -17,4 +17,9 @@ drop policy if exists "Users read own support tickets" on public.support_tickets
 create policy "Users read own support tickets" on public.support_tickets for select to authenticated using (auth.uid() = user_id or auth.uid() = '02d25657-e83a-4064-8a08-a11bc214f732'::uuid);
 drop policy if exists "Admin updates support tickets" on public.support_tickets;
 create policy "Admin updates support tickets" on public.support_tickets for update to authenticated using (auth.uid() = '02d25657-e83a-4064-8a08-a11bc214f732'::uuid) with check (auth.uid() = '02d25657-e83a-4064-8a08-a11bc214f732'::uuid);
-grant select, insert, update on public.support_tickets to authenticated;
+-- Start from an explicit least-privilege grant set, including PUBLIC inheritance.
+revoke all on public.support_tickets from public, anon, authenticated;
+grant select, update on public.support_tickets to authenticated;
+-- Prevent users from setting admin-controlled fields during ticket creation.
+revoke insert on public.support_tickets from public, anon, authenticated;
+grant insert (user_id, category, subject, message) on public.support_tickets to authenticated;

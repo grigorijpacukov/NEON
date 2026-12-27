@@ -1,0 +1,21 @@
+# Local environment files. Keep only explicitly documented examples.
+.env
+.env.*
+!.env.example
+
+# Credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local tooling and build output
+.vercel/
+node_modules/
+dist/
+build/
+coverage/
+
+# Logs and OS files
+*.log
+.DS_Store

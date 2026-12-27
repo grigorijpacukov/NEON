@@ -1,10 +1,10 @@
-name: Validate NEON JavaScript
+name: Validate NEON
 
 on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, security/neon-hardening]
 
 jobs:
   syntax:
@@ -17,5 +17,14 @@ jobs:
           node --check app.js
           node --check groups.js
           node --check sw.js
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/push-register/index.ts
+          deno check supabase/functions/push-dispatch/index.ts
+          deno check supabase/functions/kuzbass-news-bot/index.ts
       - name: Check patch whitespace
         run: git diff --check
