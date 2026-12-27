@@ -295,3 +295,27 @@ body[data-app-theme="light"] .peer-profile-chevron{color:#8050aa}
 /* iPhone: make the peer profile independently scrollable, even when the app shell is viewport-sized. */
 #contactDetail.screen{height:calc(100dvh - env(safe-area-inset-top,0px));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;padding-bottom:calc(120px + env(safe-area-inset-bottom,0px));}
 #contactDetail .profile-card{margin-bottom:24px;}
+
+
+/* NEON animated launch splash: shown after a successful authenticated startup. */
+.neon-launch-splash{position:fixed;inset:0;z-index:99990;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#17102b 0%,#080811 42%,#030308 78%);opacity:1;visibility:visible;transition:opacity .62s ease,visibility .62s ease}
+.neon-launch-splash.hidden{display:none!important}
+.neon-launch-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.neon-launch-aurora{position:absolute;width:min(78vw,650px);aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent,#7d31ff,transparent,#087bff,transparent);filter:blur(75px);opacity:.2;animation:neonLaunchSpin 13s linear infinite}
+.neon-launch-stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 18% 22%,#fff 98%,transparent),radial-gradient(1px 1px at 75% 34%,#9c7aff 98%,transparent),radial-gradient(1px 1px at 62% 79%,#5ccaff 98%,transparent);background-size:140px 150px,180px 190px,220px 210px;opacity:.5;animation:neonLaunchDrift 18s linear infinite}
+.neon-launch-content{position:relative;z-index:1;display:flex;align-items:center;flex-direction:column;width:100%;padding:20px;transform:translateY(-2%)}
+.neon-launch-mark{width:min(42vw,175px);height:auto;filter:drop-shadow(0 0 13px #b24cff) drop-shadow(0 0 27px #268cff);animation:neonLaunchLogoIn 1.05s cubic-bezier(.16,.8,.2,1) both}
+.neon-launch-orbit{position:absolute;width:min(66vw,270px);aspect-ratio:1;border:2px solid transparent;border-top-color:#c04cff;border-right-color:#3e9eff;border-radius:50%;transform:rotate(-25deg) scaleY(.35);filter:drop-shadow(0 0 9px #a442ff);animation:neonLaunchOrbitIn 1.35s ease-out both,neonLaunchSpin 8s linear 1.35s infinite}
+.neon-launch-orbit:after{content:"";position:absolute;top:7%;left:10%;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 15px 6px #b64cff}
+.neon-launch-word{margin-top:5px;font-size:clamp(43px,11vw,62px);font-weight:900;letter-spacing:.14em;line-height:1;background:linear-gradient(100deg,#e48cff,#a64cff 48%,#55c4ff);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:neonLaunchRise .8s .72s forwards}
+.neon-launch-tag{margin-top:22px;text-align:center;font-size:11px;letter-spacing:.2em;line-height:2;font-weight:700;color:#f5efff;opacity:0;animation:neonLaunchRise .7s 1.3s forwards}
+.neon-launch-tag span{display:block;color:#d45aff}
+.neon-launch-caption{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));color:#77718c;font-size:9px;letter-spacing:.24em;opacity:0;animation:neonLaunchFade .7s 1.9s forwards}
+.neon-launch-skip{position:absolute;z-index:2;top:max(18px,env(safe-area-inset-top));right:18px;border:1px solid #514365;background:#15121f99;color:#e3d8f1;padding:9px 13px;border-radius:20px;font-size:10px;letter-spacing:.12em}
+@keyframes neonLaunchSpin{to{transform:rotate(360deg)}}
+@keyframes neonLaunchDrift{to{background-position:140px -30px,180px 190px,220px -210px}}
+@keyframes neonLaunchLogoIn{from{opacity:0;transform:scale(.5) rotate(-8deg);filter:blur(12px)}to{opacity:1;transform:scale(1);filter:drop-shadow(0 0 13px #b24cff) drop-shadow(0 0 27px #268cff)}}
+@keyframes neonLaunchOrbitIn{from{opacity:0;transform:rotate(-25deg) scaleY(.35) scale(.5)}to{opacity:1;transform:rotate(-25deg) scaleY(.35) scale(1)}}
+@keyframes neonLaunchRise{to{opacity:1;transform:translateY(0)}}
+@keyframes neonLaunchFade{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.neon-launch-splash *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
