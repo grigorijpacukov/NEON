@@ -30,9 +30,10 @@ function isAllowedPushEndpoint(value: unknown): value is string {
 const b64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 
-async function getOrCreateVapid(admin: ReturnType<typeof createClient>) {
-  const { data: current, error } = await admin.rpc("neon_get_push_secrets");
+async function getOrCreateVapid(admin: any) {
+  const { data, error } = await admin.rpc("neon_get_push_secrets");
   if (error) throw new Error("Could not read push configuration");
+  const current = data as { neon_vapid_public_key?: string; neon_vapid_private_key?: string } | null;
   if (current?.neon_vapid_public_key && current?.neon_vapid_private_key) {
     return { publicKey: current.neon_vapid_public_key, privateKey: current.neon_vapid_private_key };
   }
