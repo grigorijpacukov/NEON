@@ -330,3 +330,13 @@ body[data-app-theme="light"] .peer-profile-chevron{color:#8050aa}
 .bubble.mine .voice-message-label{color:#e0c9f7}
 body[data-app-theme="light"] .voice-message-player{border-color:#b9cddd;background:#edf5fa}
 body[data-app-theme="light"] .voice-message-label{color:#456176}
+
+/* NEON circular video messages */
+.video-note-player{display:flex;flex-direction:column;align-items:center;gap:6px;width:220px;max-width:100%;padding:5px 0}
+.video-note-video{display:block;width:min(64vw,210px);height:min(64vw,210px);max-width:210px;max-height:210px;aspect-ratio:1/1;object-fit:cover;border-radius:50%;background:#05070d;border:2px solid #31e7ff66;box-shadow:0 0 18px #31e7ff20}
+.bubble.mine .video-note-video{border-color:#b78aff88;box-shadow:0 0 18px #9b72ff30}
+.video-note-label{font-size:11px;color:#a8c6d8}
+.composer .video-note-trigger,.composer .video-flip-trigger{display:grid;place-items:center;flex:0 0 38px;width:38px;height:40px;padding:0;border:1px solid #31e7ff55;border-radius:13px;background:linear-gradient(145deg,#102d3a,#17213b);color:#31e7ff;font-size:18px;box-shadow:0 0 13px #31e7ff20;touch-action:none;user-select:none;-webkit-user-select:none}
+.composer .video-note-trigger.recording{background:linear-gradient(145deg,#ff5577,#c51f54);border-color:#ff7892;box-shadow:0 0 18px #ff416a66;animation:neon-record-pulse 1.15s ease-in-out infinite}
+.composer .video-note-trigger.hidden,.composer .video-flip-trigger.hidden{display:none}
+body[data-app-theme="light"] .video-note-video{border-color:#178ca5}
