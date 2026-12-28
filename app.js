@@ -563,7 +563,29 @@ async function loadMessages(){
    if(renderVersion!==messageRenderVersion)return;
    if(signErr){b.append(document.createTextNode('Не удалось открыть вложение: '+(m.file_name||'файл')));}
    else if(m.message_type==='image'&&m.file_mime?.startsWith('image/')){const a=document.createElement('a');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.src=signed.signedUrl;img.alt=m.file_name||'Изображение';img.className='message-image';a.append(img);b.append(a);}
-   else if(m.message_type==='audio'){const player=document.createElement('div');player.className='voice-message-player';const audio=document.createElement('audio');audio.className='voice-message-audio';audio.controls=true;audio.preload='metadata';audio.playsInline=true;audio.src=signed.signedUrl;audio.setAttribute('aria-label','Голосовое сообщение');const label=document.createElement('small');label.className='voice-message-label';label.textContent='🎙 Голосовое сообщение';player.append(audio,label);b.append(player);audio.addEventListener('error',()=>{if(!player.isConnected)return;const fallback=document.createElement('a');fallback.href=signed.signedUrl;fallback.target='_blank';fallback.rel='noopener';fallback.className='file-link';fallback.textContent='Не удалось воспроизвести. Открыть аудиофайл';player.replaceChildren(fallback);},{once:true});}else{const a=document.createElement('a');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener';a.download=m.file_name||'download';a.className='file-link';a.textContent='📎 '+(m.file_name||'Файл')+' · '+formatBytes(m.file_size||0);b.append(a);}
+   else if(m.message_type==='audio'){
+    const player=document.createElement('div');player.className='voice-message-player';
+    const audio=document.createElement('audio');audio.preload='metadata';audio.playsInline=true;audio.src=signed.signedUrl;audio.setAttribute('aria-label','Голосовое сообщение');
+    const play=document.createElement('button');play.type='button';play.className='voice-message-play';play.textContent='▶';play.setAttribute('aria-label','Воспроизвести голосовое сообщение');
+    const content=document.createElement('div');content.className='voice-message-content';
+    const waveform=document.createElement('button');waveform.type='button';waveform.className='voice-message-waveform';waveform.setAttribute('aria-label','Перемотать голосовое сообщение');waveform.setAttribute('aria-valuemin','0');waveform.setAttribute('aria-valuemax','100');waveform.setAttribute('aria-valuenow','0');
+    const heights=[9,14,20,12,25,17,11,22,29,15,10,19,26,13,22,31,17,11,24,15,28,19,12,23,16,30,13,20,26,11,18,24,14,29,17,10];
+    heights.forEach((height)=>{const bar=document.createElement('i');bar.style.height=height+'px';waveform.append(bar);});
+    const duration=document.createElement('small');duration.className='voice-message-duration';duration.textContent='0:00';
+    content.append(waveform,duration);player.append(play,content,audio);b.append(player);
+    const timeLabel=value=>{if(!Number.isFinite(value)||value<0)return '0:00';const total=Math.floor(value);return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
+    const updateProgress=()=>{const ratio=audio.duration>0?audio.currentTime/audio.duration:0;waveform.style.setProperty('--voice-progress',(ratio*100)+'%');waveform.setAttribute('aria-valuenow',String(Math.round(ratio*100)));duration.textContent=timeLabel(audio.duration||audio.currentTime);};
+    play.addEventListener('click',async()=>{
+     if(audio.paused){document.querySelectorAll('.voice-message-player audio').forEach(other=>{if(other!==audio)other.pause();});try{await audio.play();}catch(e){duration.textContent='Не удалось запустить';}}
+     else audio.pause();
+    });
+    audio.addEventListener('play',()=>{play.textContent='Ⅱ';play.setAttribute('aria-label','Приостановить голосовое сообщение');});
+    audio.addEventListener('pause',()=>{play.textContent='▶';play.setAttribute('aria-label','Воспроизвести голосовое сообщение');});
+    audio.addEventListener('loadedmetadata',updateProgress);audio.addEventListener('timeupdate',updateProgress);audio.addEventListener('ended',()=>{audio.currentTime=0;updateProgress();});
+    waveform.addEventListener('click',event=>{if(!Number.isFinite(audio.duration)||audio.duration<=0)return;const rect=waveform.getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width))*audio.duration;updateProgress();});
+    waveform.addEventListener('keydown',event=>{if(!Number.isFinite(audio.duration)||audio.duration<=0)return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+(event.key==='ArrowRight'?5:-5)));updateProgress();}});
+    audio.addEventListener('error',()=>{if(!player.isConnected)return;const fallback=document.createElement('a');fallback.href=signed.signedUrl;fallback.target='_blank';fallback.rel='noopener';fallback.className='file-link';fallback.textContent='Не удалось воспроизвести. Открыть аудиофайл';player.replaceChildren(fallback);},{once:true});
+   }else{const a=document.createElement('a');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener';a.download=m.file_name||'download';a.className='file-link';a.textContent='📎 '+(m.file_name||'Файл')+' · '+formatBytes(m.file_size||0);b.append(a);}
   }
   const mineReaction=reactions.find(x=>x.message_id===m.id&&x.user_id===user.id),counts=new Map();
   for(const r of reactions)if(r.message_id===m.id)counts.set(r.emoji,(counts.get(r.emoji)||0)+1);
