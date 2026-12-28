@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         message,
-        { TTL: 60 },
+        { TTL: isCall ? 45 : 60 },
       );
       sent++;
     } catch (e) {
