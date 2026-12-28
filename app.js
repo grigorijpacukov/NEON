@@ -549,6 +549,13 @@ async function loadMessages(){
  const extras=Promise.all([ids.length?db.from('message_reactions').select('message_id,user_id,emoji').in('message_id',ids):Promise.resolve({data:[]}),ids.length?db.from('message_pins').select('message_id').in('message_id',ids):Promise.resolve({data:[]}),replyIds.length?db.from('messages').select('id,body,sender_id,message_type,file_name').in('id',replyIds):Promise.resolve({data:[]}),ids.length?db.from('message_receipts').select('message_id,delivered_at,read_at').in('message_id',ids):Promise.resolve({data:[]})]).then(([rr,pr,qr,tr])=>{reactions=rr.data||[];pins=new Set((pr.data||[]).map(x=>x.message_id));replyMap=new Map((qr.data||[]).map(x=>[x.id,x]));receiptMap=new Map((tr.data||[]).map(x=>[x.message_id,x]));}).catch(e=>console.warn('Optional message details:',e.message||e));
  await Promise.race([extras,new Promise(resolve=>setTimeout(resolve,1200))]);
  if(renderVersion!==messageRenderVersion||!peer||currentScreen!=='conversation')return;
+ const signedUrls=new Map();
+ const attachmentRows=rows.filter(m=>!['text','sticker','poll'].includes(m.message_type)&&m.file_path);
+ await Promise.all(attachmentRows.map(async m=>{
+  const {data:signed,error:signErr}=await db.storage.from('neon-chat-files').createSignedUrl(m.file_path,3600);
+  signedUrls.set(m.id,{signedUrl:signed?.signedUrl,error:signErr});
+ }));
+ if(renderVersion!==messageRenderVersion||!peer||currentScreen!=='conversation')return;
  const fragment=document.createDocumentFragment();
  let previousMessageDay=null;
  const todayStart=new Date();todayStart.setHours(0,0,0,0);
@@ -567,8 +574,7 @@ async function loadMessages(){
   if(m.reply_to_id&&replyMap.has(m.reply_to_id)){const target=replyMap.get(m.reply_to_id),quote=document.createElement('div');quote.className='reply-quote';quote.textContent=(target.sender_id===user.id?'Вы: ':'Ответ: ')+(target.body||(target.message_type==='image'?'Фото':'Файл'));b.append(quote);}
   if(m.message_type==='text'||m.message_type==='sticker'||m.message_type==='poll'){const body=document.createElement('div');body.textContent=m.body||'';if(m.message_type==='sticker')body.className='message-sticker';b.append(body);}
   else{
-   const {data:signed,error:signErr}=await db.storage.from('neon-chat-files').createSignedUrl(m.file_path,3600);
-   if(renderVersion!==messageRenderVersion)return;
+   const signed=signedUrls.get(m.id),signErr=signed?.error;
    if(signErr){b.append(document.createTextNode('Не удалось открыть вложение: '+(m.file_name||'файл')));}
    else if(m.message_type==='image'&&m.file_mime?.startsWith('image/')){const a=document.createElement('a');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.src=signed.signedUrl;img.alt=m.file_name||'Изображение';img.className='message-image';a.append(img);b.append(a);}
    else if(m.message_type==='audio'){const player=document.createElement('div');player.className='voice-message-player';const audio=document.createElement('audio');audio.className='voice-message-audio';audio.controls=true;audio.preload='metadata';audio.playsInline=true;audio.src=signed.signedUrl;audio.setAttribute('aria-label','Голосовое сообщение');const label=document.createElement('small');label.className='voice-message-label';label.textContent='🎙 Голосовое сообщение';player.append(audio,label);b.append(player);audio.addEventListener('error',()=>{if(!player.isConnected)return;const fallback=document.createElement('a');fallback.href=signed.signedUrl;fallback.target='_blank';fallback.rel='noopener';fallback.className='file-link';fallback.textContent='Не удалось воспроизвести. Открыть аудиофайл';player.replaceChildren(fallback);},{once:true});}
