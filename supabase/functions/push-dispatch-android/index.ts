@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
           token: device.token,
           notification: { title, body },
           data,
-          android: { priority: "high", notification: { channel_id: isCall ? "neon_calls" : "neon_messages", sound: "default" } },
+          android: { priority: "high", notification: { channel_id: "neon_messages", sound: "default" } },
         },
       }),
     });
