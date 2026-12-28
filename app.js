@@ -834,9 +834,28 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serv
   else if(row.event_type==='ice'&&p.candidate)await ice(p.candidate);
   else if(['reject','busy','hangup'].includes(row.event_type)){const msg={reject:'Собеседник отклонил звонок.',busy:'Собеседник уже разговаривает.',hangup:'Собеседник завершил звонок.'}[row.event_type];await cleanup();if(msg)alert(msg);}
  }
+ async function loadPendingCallFromPush(){
+  const params=new URLSearchParams(location.search);
+  if(params.get('neonCall')!=='1'||!user)return;
+  params.delete('neonCall');
+  const next=location.pathname+(params.toString()?'?'+params.toString():'')+location.hash;
+  history.replaceState(null,'',next);
+  const cutoff=new Date(Date.now()-45000).toISOString();
+  const {data:offers,error}=await db.from('call_signals').select('id,caller_id,callee_id,sender_id,event_type,payload,created_at').eq('callee_id',user.id).eq('event_type','offer').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(5);
+  if(error){console.warn('NEON pending call lookup:',error.message);return;}
+  for(const offer of offers||[]){
+   const sid=offer.payload?.session_id;if(!sid)continue;
+   const {data:events,error:eventError}=await db.from('call_signals').select('event_type,sender_id,payload,created_at').contains('payload',{session_id:sid}).order('created_at',{ascending:true}).limit(20);
+   if(eventError){console.warn('NEON call status lookup:',eventError.message);continue;}
+   const finished=(events||[]).some(e=>['answer','reject','hangup','busy'].includes(e.event_type));
+   if(!finished){await receive(offer);break;}
+  }
+ }
  async function subscribe(){
   if(!user)return;if(state.channel)await db.removeChannel(state.channel);
-  state.channel=db.channel('neon-call-signals-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'callee_id=eq.'+user.id},({new:r})=>receive(r).catch(console.error)).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'caller_id=eq.'+user.id},({new:r})=>receive(r).catch(console.error)).subscribe();
+  state.channel=db.channel('neon-call-signals-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'callee_id=eq.'+user.id},({new:r})=>receive(r).catch(console.error)).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'caller_id=eq.'+user.id},({new:r})=>receive(r).catch(console.error)).subscribe(status=>{
+   if(status==='SUBSCRIBED')loadPendingCallFromPush().catch(e=>console.warn('NEON pending call:',e));
+  });
  }
  function addButtons(){const head=q('#conversation .chat-head');if(!head||head.querySelector('.neon-call-actions'))return;const w=document.createElement('div');w.className='neon-call-actions';[['☎','Голосовой звонок','audio'],['▣','Видеозвонок','video']].forEach(([glyph,title,kind])=>{const b=document.createElement('button');b.type='button';b.className='neon-call-action';b.textContent=glyph;b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>outgoing(kind);w.append(b);});head.append(w);}
  const observer=new MutationObserver(()=>{if(!q('#conversation')?.classList.contains('hidden'))addButtons();});observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
