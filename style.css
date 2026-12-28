@@ -320,3 +320,13 @@ body[data-app-theme="light"] .peer-profile-chevron{color:#8050aa}
 @keyframes neonLaunchRise{to{opacity:1;transform:translateY(0)}}
 @keyframes neonLaunchFade{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.neon-launch-splash *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* Inline voice-message playback */
+.voice-message-player{display:flex;flex-direction:column;gap:5px;width:min( min(72vw,360px),100%);min-width:220px;max-width:100%;padding:8px 10px;border:1px solid #31516a;border-radius:14px;background:linear-gradient(135deg,#102235,#17172c)}
+.voice-message-audio{display:block;width:100%;height:38px;max-width:100%;accent-color:#31e7ff}
+.voice-message-label{font-size:11px;color:#a8c6d8;letter-spacing:.02em}
+.bubble.mine .voice-message-player{border-color:#7b55a5;background:linear-gradient(135deg,#33204b,#20203e)}
+.bubble.mine .voice-message-label{color:#e0c9f7}
+body[data-app-theme="light"] .voice-message-player{border-color:#b9cddd;background:#edf5fa}
+body[data-app-theme="light"] .voice-message-label{color:#456176}
