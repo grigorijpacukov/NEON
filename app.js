@@ -574,7 +574,7 @@ async function loadMessages(){
     const duration=document.createElement('small');duration.className='voice-message-duration';duration.textContent='0:00';
     content.append(waveform,duration);player.append(play,content,audio);b.append(player);
     const timeLabel=value=>{if(!Number.isFinite(value)||value<0)return '0:00';const total=Math.floor(value);return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');};
-    const updateProgress=()=>{const ratio=audio.duration>0?audio.currentTime/audio.duration:0;waveform.style.setProperty('--voice-progress',(ratio*100)+'%');waveform.setAttribute('aria-valuenow',String(Math.round(ratio*100)));duration.textContent=timeLabel(audio.duration||audio.currentTime);};
+    const updateProgress=()=>{const ratio=audio.duration>0?audio.currentTime/audio.duration:0;waveform.style.setProperty('--voice-progress',(ratio*100)+'%');waveform.setAttribute('aria-valuenow',String(Math.round(ratio*100)));[...waveform.children].forEach((bar,index)=>{bar.style.background=(index+.5)/waveform.children.length<=ratio?'#31e7ff':'';if(m.sender_id===user.id&&((index+.5)/waveform.children.length<=ratio))bar.style.background='#b18aff';});duration.textContent=timeLabel(audio.duration||audio.currentTime);};
     play.addEventListener('click',async()=>{
      if(audio.paused){document.querySelectorAll('.voice-message-player audio').forEach(other=>{if(other!==audio)other.pause();});try{await audio.play();}catch(e){duration.textContent='Не удалось запустить';}}
      else audio.pause();
