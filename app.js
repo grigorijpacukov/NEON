@@ -542,7 +542,19 @@ async function loadMessages(){
  await Promise.race([extras,new Promise(resolve=>setTimeout(resolve,1200))]);
  if(renderVersion!==messageRenderVersion||!peer||currentScreen!=='conversation')return;
  const fragment=document.createDocumentFragment();
+ let previousMessageDay=null;
+ const todayStart=new Date();todayStart.setHours(0,0,0,0);
+ const yesterdayStart=new Date(todayStart);yesterdayStart.setDate(yesterdayStart.getDate()-1);
  for(const m of rows){
+  const messageDate=new Date(m.created_at),messageDay=[messageDate.getFullYear(),messageDate.getMonth(),messageDate.getDate()].join('-');
+  if(messageDay!==previousMessageDay){
+   const dayMarker=document.createElement('div');dayMarker.className='message-date-separator';
+   const messageDayStart=new Date(messageDate);messageDayStart.setHours(0,0,0,0);
+   if(messageDayStart.getTime()===todayStart.getTime())dayMarker.textContent=language==='ru'?'Сегодня':'Today';
+   else if(messageDayStart.getTime()===yesterdayStart.getTime())dayMarker.textContent=language==='ru'?'Вчера':'Yesterday';
+   else dayMarker.textContent=messageDate.toLocaleDateString(language==='ru'?'ru-RU':'en-US',{day:'numeric',month:'long',year:'numeric'});
+   fragment.append(dayMarker);previousMessageDay=messageDay;
+  }
   const b=document.createElement('div');b.className='bubble'+(m.sender_id===user.id?' mine':'');
   if(m.reply_to_id&&replyMap.has(m.reply_to_id)){const target=replyMap.get(m.reply_to_id),quote=document.createElement('div');quote.className='reply-quote';quote.textContent=(target.sender_id===user.id?'Вы: ':'Ответ: ')+(target.body||(target.message_type==='image'?'Фото':'Файл'));b.append(quote);}
   if(m.message_type==='text'||m.message_type==='sticker'||m.message_type==='poll'){const body=document.createElement('div');body.textContent=m.body||'';if(m.message_type==='sticker')body.className='message-sticker';b.append(body);}
@@ -557,7 +569,7 @@ async function loadMessages(){
   for(const r of reactions)if(r.message_id===m.id)counts.set(r.emoji,(counts.get(r.emoji)||0)+1);
   if(counts.size){const strip=document.createElement('div');strip.className='reaction-strip';for(const [emoji,count] of counts){const chip=document.createElement('span');chip.className='reaction-chip'+(mineReaction?.emoji===emoji?' mine-reaction':'');chip.textContent=emoji+' '+count;strip.append(chip);}b.append(strip);}
   attachMessageLongPress(b,m,pins.has(m.id));
-  const tm=document.createElement('small');tm.className='message-time';tm.textContent=new Date(m.created_at).toLocaleTimeString(language==='ru'?'ru-RU':'en-US',{hour:'2-digit',minute:'2-digit'});
+  const tm=document.createElement('small');tm.className='message-time';tm.textContent=messageDate.toLocaleTimeString(language==='ru'?'ru-RU':'en-US',{hour:'2-digit',minute:'2-digit'});
   if(m.sender_id===user.id){const receipt=receiptMap.get(m.id),status=document.createElement('span');status.className='message-status'+(receipt?.read_at?' read':receipt?.delivered_at?' delivered':'');status.textContent=receipt?.delivered_at?'✓✓':'✓';status.setAttribute('aria-label',receipt?.read_at?'Прочитано':receipt?.delivered_at?'Доставлено':'Отправлено');tm.append(' ',status);}
   b.append(tm);fragment.append(b);
  }
