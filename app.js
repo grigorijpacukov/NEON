@@ -837,6 +837,13 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serv
  async function subscribe(){
   if(!user)return;if(state.channel)await db.removeChannel(state.channel);
   state.channel=db.channel('neon-call-signals-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'callee_id=eq.'+user.id},({new:r})=>receive(r).catch(console.error)).on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'caller_id=eq.'+user.id},({new:r})=>receive(r).catch(console.error)).subscribe();
+  // Push may open NEON after the original Realtime event has already passed.
+  // Recover only a very recent unanswered offer for this signed-in user.
+  try{
+   const since=new Date(Date.now()-120000).toISOString();
+   const {data:offers,error}=await db.from('call_signals').select('*').eq('callee_id',user.id).eq('event_type','offer').gte('created_at',since).order('created_at',{ascending:false}).limit(1);
+   if(!error&&offers?.[0]&&!state.incoming&&!state.pc)await receive(offers[0]);
+  }catch(e){console.warn('Could not recover pending NEON call',e);}
  }
  function addButtons(){const head=q('#conversation .chat-head');if(!head||head.querySelector('.neon-call-actions'))return;const w=document.createElement('div');w.className='neon-call-actions';[['☎','Голосовой звонок','audio'],['▣','Видеозвонок','video']].forEach(([glyph,title,kind])=>{const b=document.createElement('button');b.type='button';b.className='neon-call-action';b.textContent=glyph;b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>outgoing(kind);w.append(b);});head.append(w);}
  const observer=new MutationObserver(()=>{if(!q('#conversation')?.classList.contains('hidden'))addButtons();});observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
