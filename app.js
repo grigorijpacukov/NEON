@@ -835,11 +835,7 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serv
   else if(['reject','busy','hangup'].includes(row.event_type)){const msg={reject:'Собеседник отклонил звонок.',busy:'Собеседник уже разговаривает.',hangup:'Собеседник завершил звонок.'}[row.event_type];await cleanup();if(msg)alert(msg);}
  }
  async function loadPendingCallFromPush(){
-  const params=new URLSearchParams(location.search);
-  if(params.get('neonCall')!=='1'||!user)return;
-  params.delete('neonCall');
-  const next=location.pathname+(params.toString()?'?'+params.toString():'')+location.hash;
-  history.replaceState(null,'',next);
+  if(!user||state.incoming||state.pc)return;
   const cutoff=new Date(Date.now()-45000).toISOString();
   const {data:offers,error}=await db.from('call_signals').select('id,caller_id,callee_id,sender_id,event_type,payload,created_at').eq('callee_id',user.id).eq('event_type','offer').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(5);
   if(error){console.warn('NEON pending call lookup:',error.message);return;}
