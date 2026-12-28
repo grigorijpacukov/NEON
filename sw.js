@@ -1,4 +1,4 @@
-const CACHE='neon-pwa-v45';
+const CACHE='neon-pwa-v46';
 const FILES=['./','./index.html','./style.css','./ui-v2.css','./app.js','./manifest.json','./icons/neon.svg','./mobile-native.css','./chat-personalization.css'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
@@ -20,10 +20,13 @@ self.addEventListener('fetch',event=>{
 });
 self.addEventListener('push',event=>{
   let data={};try{data=event.data?.json()||{};}catch(_){}
-  event.waitUntil(self.registration.showNotification(data.title||'Новое сообщение NEON',{
-    body:data.body||'Вам пришло новое сообщение.',
+  const isCall=data.type==='call';
+  event.waitUntil(self.registration.showNotification(data.title||(isCall?'Входящий звонок NEON':'Новое сообщение NEON'),{
+    body:data.body||(isCall?'Нажми, чтобы открыть экран звонка.':'Вам пришло новое сообщение.'),
     icon:'./icons/neon.svg',badge:'./icons/neon.svg',
-    tag:data.tag||'neon-message',data:{url:data.url||'./'},renotify:false
+    tag:data.tag||(isCall?'neon-incoming-call':'neon-message'),
+    data:{url:data.url||'./',type:data.type||'message',session_id:data.session_id||null},
+    renotify:isCall,requireInteraction:isCall,vibrate:isCall?[250,100,250]:[100]
   }));
 });
 self.addEventListener('notificationclick',event=>{
