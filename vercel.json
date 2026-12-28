@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/supabase/:path*",
+      "destination": "https://jqxaqqikervjyvizfnmn.supabase.co/:path*"
+    },
+    {
+      "source": "/supabase-client/:path*",
+      "destination": "https://cdn.jsdelivr.net/npm/:path*"
+    },
+    {
+      "source": "/supabase-client-unpkg/:path*",
+      "destination": "https://unpkg.com/:path*"
+    }
+  ]
+}

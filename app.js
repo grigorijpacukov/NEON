@@ -1,7 +1,13 @@
-const SUPABASE_URL = "https://jqxaqqikervjyvizfnmn.supabase.co";
+const SUPABASE_URL = window.location.origin + "/supabase";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rONnRhh62frS0AcpuOjfKQ_-5xg8BDj";
 if (!window.supabase?.createClient) { const status = document.querySelector('#authMessage'); if (status) status.textContent = 'Не удалось загрузить библиотеку Supabase. Проверь интернет и обнови страницу.'; throw new Error('Supabase JS client failed to load'); }
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const neonSupabaseFetch = (input, init = {}) => {
+  const headers = new Headers(input instanceof Request ? input.headers : undefined);
+  new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
+  headers.set("x-vercel-enable-rewrite-caching", "0");
+  return window.fetch(input, { ...init, headers });
+};
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { global: { fetch: neonSupabaseFetch } });
 const ADMIN_USER_ID = "02d25657-e83a-4064-8a08-a11bc214f732";
 const $ = s => document.querySelector(s);
 const safeStorage={getItem(key){try{return window.localStorage.getItem(key);}catch(_){return null;}},setItem(key,value){try{window.localStorage.setItem(key,value);}catch(_){}}};

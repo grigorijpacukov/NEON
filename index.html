@@ -107,7 +107,7 @@
       settled = true;
       window.clearTimeout(timeout);
       if (ok && window.supabase && window.supabase.createClient) { loadApp(); return; }
-      if (fallback) { loadSupabase('https://unpkg.com/@supabase/supabase-js@2', false); return; }
+      if (fallback) { loadSupabase('/supabase-client-unpkg/@supabase/supabase-js@2', false); return; }
       showBootError('Не удалось загрузить библиотеку подключения. Проверь интернет и попробуй открыть NEON ещё раз.');
     }
     script.src = url;
@@ -124,7 +124,7 @@
       showBootError('Ошибка подключения: ' + (reason && reason.message ? reason.message : 'не удалось выполнить запрос'));
     }
   });
-  loadSupabase('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', true);
+  loadSupabase('/supabase-client/@supabase/supabase-js@2', true);
   watchdog = window.setTimeout(function () {
     var auth = document.getElementById('auth');
     var main = document.getElementById('mainApp');
