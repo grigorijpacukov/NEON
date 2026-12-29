@@ -772,7 +772,36 @@ $('#deleteAccountBtn').onclick=async()=>{
     alert((err?.message||'Ошибка удаления аккаунта')+' Если недавно не выполнялся повторный вход, выйди и войди снова, затем повтори удаление.');
   }finally{btn.disabled=false;btn.textContent='Удалить аккаунт';}
 };
-$('#sendForm').onsubmit=async e=>{e.preventDefault();const input=$('#messageInput'),body=input.value.trim();if(!body||!peer)return;if(blockedUserIds.has(peer.id)){alert('Ты заблокировал этого пользователя. Сначала разблокируй его.');return;}input.disabled=true;let error;try{({error}=await db.from('messages').insert({sender_id:user.id,recipient_id:peer.id,body,message_type:'text',reply_to_id:replyTarget?.id||null,expires_at:nextExpiryMinutes?new Date(Date.now()+nextExpiryMinutes*60000).toISOString():null}));nextExpiryMinutes=0;$('#expiryBtn').textContent='⏳';}catch(err){alert('Сбой соединения: '+(err?.message||'неизвестная ошибка'));return;}finally{input.disabled=false;}if(error){alert('Не удалось отправить сообщение: '+error.message);return;}window.playNeonSound?.('outgoing');input.value='';syncComposerActions();clearReply();await loadMessages();};
+$('#sendForm').onsubmit=async e=>{
+ e.preventDefault();
+ const input=$('#messageInput'),sendButton=$('#sendMessageBtn'),body=input.value.trim();
+ if(!body||!peer||!user)return;
+ if(blockedUserIds.has(peer.id)){alert('Ты заблокировал этого пользователя. Сначала разблокируй его.');return;}
+ const senderId=user.id,recipientId=peer.id,messageId=crypto.randomUUID();
+ const replyId=replyTarget?.id||null;
+ const expiry=nextExpiryMinutes?new Date(Date.now()+nextExpiryMinutes*60000).toISOString():null;
+ input.disabled=true;if(sendButton)sendButton.disabled=true;
+ let saved=false;
+ try{
+  const {data,error}=await db.from('messages').insert({
+   id:messageId,sender_id:senderId,recipient_id:recipientId,body,message_type:'text',
+   reply_to_id:replyId,expires_at:expiry
+  }).select('id').single();
+  if(error)throw error;
+  if(!data?.id||data.id!==messageId)throw new Error('Сервер не подтвердил сохранение сообщения. Текст оставлен в поле ввода.');
+  saved=true;
+ }catch(err){
+  console.error('NEON message send failed:',err);
+  alert('Не удалось подтвердить отправку: '+(err?.message||'неизвестная ошибка')+'. Сообщение осталось в поле ввода.');
+ }finally{
+  input.disabled=false;if(sendButton)sendButton.disabled=false;
+ }
+ if(!saved)return;
+ nextExpiryMinutes=0;$('#expiryBtn').textContent='⏳';
+ window.playNeonSound?.('outgoing');
+ input.value='';syncComposerActions();clearReply();
+ await loadMessages();
+};
 $('#cancelReply').onclick=clearReply;
 $('#attachBtn').onclick=()=>$('#chatFile').click();$('#chatFile').onchange=()=>{const f=$('#chatFile').files?.[0];if(f)uploadChatFile(f);};$('#messageInput').addEventListener('input',()=>{sendTyping();syncComposerActions();});
 $('#search').oninput=loadChats;const createMenu=$('#createMenu'),createToggle=$('#createMenuToggle');const closeCreateMenu=()=>{createMenu?.classList.add('hidden');createToggle?.setAttribute('aria-expanded','false');};createToggle?.addEventListener('click',()=>{const opening=createMenu.classList.contains('hidden');createMenu.classList.toggle('hidden',!opening);createToggle.setAttribute('aria-expanded',String(opening));});document.addEventListener('click',e=>{if(!e.target.closest('.create-menu-wrap'))closeCreateMenu();});$('#newConversationBtn').onclick=()=>{closeCreateMenu();peer=null;screen('contacts');loadSavedContacts();renderSavedContacts();$('#contactSearch')?.focus();};let searchTimer;$('#contactSearch').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchPeople,350);};
