@@ -352,3 +352,10 @@ body[data-app-theme="light"] .video-note-video{border-color:#178ca5}
 .video-note-viewer-video{width:min(88vw,520px);height:min(88vw,520px);max-height:78vh;aspect-ratio:1/1;object-fit:contain;border-radius:50%;background:#000;box-shadow:0 0 35px #31e7ff30}
 .video-note-viewer-close{position:absolute;top:calc(18px + env(safe-area-inset-top));right:18px;width:44px;height:44px;border:1px solid #ffffff44;border-radius:50%;background:#172337;color:#fff;font-size:30px;z-index:1}
 .video-note-openable{cursor:pointer}
+
+
+/* Unified NEON violet styling for call and voice/video message controls. */
+.neon-call-action{border-color:#75449a!important;background:linear-gradient(145deg,#21142e,#171221)!important;color:#d09aff!important;box-shadow:0 0 0 1px #b66cff12,inset 0 0 14px #a855ff12!important}
+.neon-call-action:active{background:#302044!important;box-shadow:0 0 15px #a855ff55!important}
+.composer .video-note-trigger,.composer .video-flip-trigger{border-color:#a855ff66!important;background:linear-gradient(145deg,#241431,#171326)!important;color:#d09aff!important;box-shadow:0 0 13px #a855ff20!important}
+.composer .video-note-trigger:active,.composer .video-flip-trigger:active{background:#302044!important;box-shadow:0 0 15px #a855ff55!important}
